@@ -204,4 +204,11 @@ header {
     align-items: center;
     justify-content: space-between;
 }
+
+
+@media (max-width: 990px) {
+    .user-data {
+        display: none
+    }
+};
 </style>

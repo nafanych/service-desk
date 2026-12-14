@@ -1,9 +1,7 @@
 
 <template>
-  <main>
-    <Header />
-    <RouterView />
-  </main>
+  <Header />
+  <RouterView />
 </template>
 
 <script setup lang="ts">

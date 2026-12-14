@@ -26,3 +26,8 @@ select,
 textarea {
     font-family: inherit;
 }
+
+/* custom */
+main {
+    padding-inline: 120px;
+}
