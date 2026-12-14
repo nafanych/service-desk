@@ -14,12 +14,12 @@
                   v-for="navItem in navItems"
                   :key="navItem.path"
                   :to="navItem.path"
-                  :class="{ 'navItem-active': navItem.path === $route.path }"
+                  :class="{ 'navItem-active': isActive(navItem.path) }"
                   class="navItem"
                 >
                     {{ navItem.label }}
 
-                    <div class="effect" v-if="navItem.path === $route.path"></div>
+                    <div class="effect" v-if="isActive(navItem.path)"></div>
                 </RouterLink>
             </nav>
         </div>
@@ -33,7 +33,7 @@
             
             <div class="profile">
                 <div class="avatar">
-                    {{ getFistAndLastSymbolName() }}
+                    {{ getFirstAndLastSymbolName() }}
                 </div>
                 <div class="user-data">
                     <div class="fullname">{{ accountStore.accountData.firstName }} {{ accountStore.accountData.lastName }}</div>
@@ -49,16 +49,17 @@
 
 <script setup lang="ts">
 import { useAccountStore } from '@/stores/accountStore';
-import { ref } from 'vue';
+import { useRoute } from 'vue-router';
 
+const route = useRoute();
 const accountStore = useAccountStore();
 
-const navItems = ref([
+const navItems = [
     { label: 'Главная', path: '/' },
     { label: 'Мои заявки', path: '/my-applications' },
-]);
+];
 
-const getFistAndLastSymbolName = (): string => {
+const getFirstAndLastSymbolName = (): string => {
     const data = accountStore.accountData;
     if (!data) return '';
 
@@ -66,6 +67,10 @@ const getFistAndLastSymbolName = (): string => {
     const lastSymbol = accountStore.accountData.lastName[0] ?? '';
 
     return `${firstSymbol}${lastSymbol}`.toUpperCase();
+};
+
+const isActive = (path: string): boolean => {
+    return route.path === path;
 };
 </script>
 

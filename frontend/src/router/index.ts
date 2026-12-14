@@ -1,4 +1,5 @@
 import Home from '@/components/pages/Home.vue'
+import MyApplications from '@/components/pages/MyApplications.vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
@@ -7,6 +8,10 @@ const router = createRouter({
     {
       path: '/',
       component: Home
+    },
+    {
+      path: '/my-applications',
+      component: MyApplications
     }
   ],
 })
