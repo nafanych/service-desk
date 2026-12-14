@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import Button from './Button.vue';
+import Button from '../ui/Button.vue';
 </script>
 
 <style lang="css" scoped>

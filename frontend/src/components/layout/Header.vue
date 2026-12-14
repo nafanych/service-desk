@@ -2,7 +2,7 @@
 <template>
     <header>
         <div class="container-left">
-            <div class="logo-container">
+            <div class="logo-container" @click="reloadPage">
                 <div class="logo">
                     <img src="/images/svg/logo.svg" />
                 </div>
@@ -72,6 +72,8 @@ const getFirstAndLastSymbolName = (): string => {
 const isActive = (path: string): boolean => {
     return route.path === path;
 };
+
+const reloadPage = () => window.location.reload();
 </script>
 
 <style lang="css" scoped>
@@ -184,6 +186,7 @@ nav {
 }
 
 .logo-container {
+    cursor: pointer;
     display: flex;
     align-items: center;
     padding-right: 54px;
