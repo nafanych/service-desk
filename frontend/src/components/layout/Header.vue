@@ -37,7 +37,7 @@
                 </div>
                 <div class="user-data">
                     <div class="fullname">{{ accountStore.accountData.firstName }} {{ accountStore.accountData.lastName }}</div>
-                    <div class="role">{{ accountStore.accountData.role }}</div>
+                    <div class="role">{{ accountStore.getFullRoleName() }}</div>
                 </div>
                 <div class="menu-bar">
                     <img src="/images/svg/arrow_bottom.svg" />

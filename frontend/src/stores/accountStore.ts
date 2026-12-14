@@ -1,19 +1,21 @@
 import { defineStore } from "pinia";
 import { reactive } from "vue";
+import type { Account } from "../../../types/account";
 
-interface AccountData {
-    firstName: string;
-    lastName: string;
-    role: string;
+const rolesFullName: Record<Account['role'], string> = {
+    'user': 'Пользователь',
+    'admin': 'Администратор'
 };
 
 export const useAccountStore = defineStore('accountStore', () => {
 
-    const accountData = reactive(<AccountData>{
+    const accountData = reactive(<Account>{
         firstName: 'Александр',
         lastName: 'Александров',
-        role: 'Пользователь'
+        role: 'user'
     });
 
-    return { accountData };
+    const getFullRoleName = (): string => rolesFullName[accountData.role] ?? 'Неизвестно';
+
+    return { accountData, getFullRoleName };
 });
