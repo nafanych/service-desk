@@ -10,3 +10,7 @@ app.use(createPinia())
 app.use(router)
 
 app.mount('#app')
+
+//
+import './assets/default.css'
+import './assets/root.css'

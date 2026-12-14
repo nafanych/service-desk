@@ -1,0 +1,14 @@
+
+:root {
+    --text-color-main: #61708A;
+    --text-color-desc: #30425E;
+    --text-color-title: #172342;
+
+    --fontSize-m: 12px;
+    --fontSize-l: 14px;
+    --fontSize-x: 15px;
+    --fontSize-xl: 17px;
+    --fontSize-xxl: 19px;
+
+    --color-main: #315EF3;
+}

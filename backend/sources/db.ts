@@ -38,7 +38,7 @@ export class Database {
                 if (err) {
                     console.log('[dbQuery] err: err');
                     return reject(err);
-                }
+                };
 
                 return resolve(results);
             });
