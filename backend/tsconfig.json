@@ -23,5 +23,5 @@
     "moduleDetection": "force",
     "skipLibCheck": true
   },
-  "include": ["src/**/*", "../types/**/*"]
+  "include": ["sources/**/*", "../types/**/*"]
 }

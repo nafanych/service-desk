@@ -1,2 +1,3 @@
 
-import './db.js'
+import './auth.js';
+import './db.js';

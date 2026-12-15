@@ -1,5 +1,4 @@
-
-import mysql, { type Pool, type PoolOptions } from "mysql2";
+import mysql, { type Pool } from "mysql2";
 
 export class Database {
 
@@ -32,19 +31,18 @@ export class Database {
         }
     };
 
-    public async dbQuery(query: string, data?: any[]): Promise<any> {
-        return new Promise((resolve, reject) => {
+    public async dbQuery<T = any>(query: string, data?: any[]): Promise<T> {
+        return new Promise<T>((resolve, reject) => {
             this.DB.query(query, data, (err, results) => {
                 if (err) {
-                    console.log('[dbQuery] err: err');
+                    console.log('[dbQuery] err:', err.code);
                     return reject(err);
                 };
 
-                return resolve(results);
+                return resolve(results as T);
             });
         });
-    };
-
+    }
 };
 
 

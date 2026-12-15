@@ -23,7 +23,7 @@ interface ButtonProp {
   variantStyle?: 'blue' | 'blue-no-background'; 
   svg?: string;
   svgPos?: 'left' | 'right';
-  targetPath: string;
+  targetPath?: string;
 }
 
 const props = withDefaults(defineProps<ButtonProp>(), {
@@ -31,10 +31,18 @@ const props = withDefaults(defineProps<ButtonProp>(), {
   svgPos: 'left',
 });
 
+const emit = defineEmits<{
+  (e: 'click', event: MouseEvent): void;
+}>();
+
 const svgPath = computed(() => `./images/svg/${props.svg}.svg`);
 
-const buttonClick = () => {
-    router.push(props.targetPath);
+const buttonClick = (event: MouseEvent) => {
+  emit('click', event);
+
+  if (props.targetPath) {
+      router.push(props.targetPath);
+  };
 };
 </script>
 

@@ -31,16 +31,34 @@
             
             <div class="linear"></div>
             
-            <div class="profile">
+            <div
+                class="profile"
+                @click="openProfile"
+                @mouseleave="hoverProfile = false"
+                @keydown.esc="hoverProfile = false"
+            >
                 <div class="avatar">
                     {{ getFirstAndLastSymbolName() }}
                 </div>
                 <div class="user-data">
-                    <div class="fullname">{{ accountStore.accountData.firstName }} {{ accountStore.accountData.lastName }}</div>
+                    <div v-if="accountStore.accountData" class="fullname">
+                        {{ accountStore.accountData.firstName }} {{ accountStore.accountData.lastName }}
+                    </div>
                     <div class="role">{{ accountStore.getFullRoleName() }}</div>
                 </div>
-                <div class="menu-bar">
-                    <img src="/images/svg/arrow_bottom.svg" />
+                <button
+                    class="menu-bar"
+                    type="button"
+                    aria-label="меню профиля"
+                    :aria-expanded="hoverProfile"
+                    @mouseenter="hoverProfile = !!accountStore.accountData"
+                >
+                    <img src="/images/svg/arrow_bottom.svg" alt="" />
+                </button>
+                <div v-if="accountStore.accountData && hoverProfile" class="profile-menu" @click.stop>
+                    <button class="account-leave" type="button" :disabled="isLoggingOut" @click="logout">
+                        Выйти из профиля
+                    </button>
                 </div>
             </div>
         </div>
@@ -49,10 +67,41 @@
 
 <script setup lang="ts">
 import { useAccountStore } from '@/stores/accountStore';
+import { authService } from '@/services/auth';
+import { openPath } from '@/utils/openPath';
+import { ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 const route = useRoute();
 const accountStore = useAccountStore();
+
+const hoverProfile = ref(false);
+const isLoggingOut = ref(false);
+
+const openProfile = () => {
+    if (!accountStore.accountData) {
+        openPath('/login');
+        return;
+    }
+
+    hoverProfile.value = true;
+};
+
+const logout = async () => {
+    if (isLoggingOut.value) return;
+
+    isLoggingOut.value = true;
+
+    try {
+        await authService.logoutAccount();
+        accountStore.accountData = null;
+        hoverProfile.value = false;
+    } catch (error) {
+        console.error('не удалось выйти из профиля', error);
+    } finally {
+        isLoggingOut.value = false;
+    }
+};
 
 const navItems = [
     { label: 'Главная', path: '/' },
@@ -61,10 +110,10 @@ const navItems = [
 
 const getFirstAndLastSymbolName = (): string => {
     const data = accountStore.accountData;
-    if (!data) return '';
+    if (!data || !data.firstName || !data.lastName) return '?';
 
-    const firstSymbol = accountStore.accountData.firstName[0] ?? '';
-    const lastSymbol = accountStore.accountData.lastName[0] ?? '';
+    const firstSymbol = data.firstName[0] ?? '';
+    const lastSymbol = data.lastName[0] ?? '';
 
     return `${firstSymbol}${lastSymbol}`.toUpperCase();
 };
@@ -77,8 +126,40 @@ const reloadPage = () => window.location.reload();
 </script>
 
 <style lang="css" scoped>
+.profile-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 10;
+    padding-top: 8px;
+}
+
+.account-leave {
+    display: block;
+    padding: 12px 18px;
+    border: 1px solid #E2E7F1;
+    border-radius: 12px;
+    background-color: #fff;
+    box-shadow: 0 6px 20px rgb(23 35 66 / 10%);
+    color: var(--text-color-desc);
+    font-size: var(--fontSize-l);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.account-leave:hover,
+.account-leave:focus-visible {
+    background-color: #F7F9FD;
+    color: var(--color-main);
+}
+
 .menu-bar {
-    padding-left: 11px;
+    padding: 0 0 0 11px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
 }
 
 .fullname {
@@ -109,6 +190,8 @@ const reloadPage = () => window.location.reload();
 }
 
 .profile {
+    position: relative;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 11px;
@@ -213,5 +296,5 @@ header {
     .user-data {
         display: none
     }
-};
+}
 </style>
