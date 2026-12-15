@@ -2,12 +2,7 @@
 <template>
     <header>
         <div class="container-left">
-            <div class="logo-container" @click="reloadPage">
-                <div class="logo">
-                    <img src="/images/svg/logo.svg" />
-                </div>
-                <div class="title">Service Desk</div>
-            </div>
+            <Logo />
 
             <nav>
                 <RouterLink
@@ -71,6 +66,7 @@ import { authService } from '@/services/auth';
 import { openPath } from '@/utils/openPath';
 import { ref } from 'vue';
 import { useRoute } from 'vue-router';
+import Logo from '../ui/Logo.vue';
 
 const route = useRoute();
 const accountStore = useAccountStore();
@@ -121,8 +117,6 @@ const getFirstAndLastSymbolName = (): string => {
 const isActive = (path: string): boolean => {
     return route.path === path;
 };
-
-const reloadPage = () => window.location.reload();
 </script>
 
 <style lang="css" scoped>
@@ -218,6 +212,10 @@ const reloadPage = () => window.location.reload();
     height: 100%;
 }
 
+.container-left {
+    gap: 54px;
+}
+
 nav {
     display: flex;
     gap: 34px;
@@ -248,31 +246,6 @@ nav {
     width: 100%;
     height: 3px;
     background-color: var(--color-main);
-}
-
-.title {
-    color: var(--text-color-title);
-    font-weight: 800;
-    font-size: 21px;
-    padding-left: 11px;
-}
-
-.logo {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    background-color: var(--color-main);
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.logo-container {
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    padding-right: 54px;
 }
 
 header {

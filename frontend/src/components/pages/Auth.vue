@@ -1,46 +1,67 @@
 
 <template>
-    <div class="content-page">
-        <div class="title">{{ isRegister ? 'Регистрация' : 'Вход в Service Desk' }}</div>
-        <div class="desc">{{ isRegister ? 'Создайте аккаунт сотрудника' : 'Войдите с рабочей почтой' }}</div>
+    <div class="container">
+        <div class="w45">
+            <div class="support">
+                <Logo />
 
-        <div class="inputs">
-            <Input
-                v-if="isRegister"
-                v-model="fullName"
-                label="Имя и фамилия"
-                type="text"
-            />
+                <img class="illustration" src="/images/svg/event_1.svg" alt="" />
 
-            <Input
-                v-model="mail"
-                label="Рабочая почта"
-                type="text"
-            />
-
-            <Input
-                v-model="password"
-                label="Пароль"
-                type="password"
-            />
+                <div class="title">Поддержка сотрудников</div>
+                <div class="desc">
+                    Оставляйте заявки, прикрепляйте файлы<br>
+                    и следите за ответами специалистов
+                </div>
+            </div>
         </div>
 
-        <div class="bottom-buttons">
-            <div v-if="authError" class="auth-error" role="alert">
-                {{ authError }}
+        <div class="w55">
+            <div class="content-page">
+                <div class="title">{{ isRegister ? 'Регистрация' : 'Вход в Service Desk' }}</div>
+                <div class="desc">{{ isRegister ? 'Создайте аккаунт сотрудника' : 'Войдите с рабочей почтой.' }}</div>
+
+                <div class="inputs">
+                    <Input
+                        v-if="isRegister"
+                        v-model="fullName"
+                        label="Имя и фамилия"
+                        type="text"
+                    />
+
+                    <Input
+                        v-model="mail"
+                        label="Рабочая почта"
+                        type="text"
+                    />
+
+                    <Input
+                        v-model="password"
+                        label="Пароль"
+                        type="password"
+                    />
+                </div>
+
+                <div class="bottom-buttons">
+                    <div v-if="authError" class="auth-error" role="alert">
+                        {{ authError }}
+                    </div>
+
+                    <Button
+                        :label="isRegister ? 'Зарегистрироваться' : 'Войти'"
+                        variant-style="blue"
+                        @click="submit"
+                    />
+
+                    <div class="switch-form">
+                        {{ isRegister ? 'Уже есть аккаунт?' : 'Нет аккаунта?' }}
+                        <Button
+                            :label="isRegister ? 'Войти' : 'Зарегистрироваться'"
+                            variant-style="blue-no-background"
+                            :target-path="isRegister ? '/login' : '/register'"
+                        />
+                    </div>
+                </div>
             </div>
-
-            <Button
-                :label="isRegister ? 'Зарегистрироваться' : 'Войти'"
-                variant-style="blue"
-                @click="submit"
-            />
-
-            <Button
-                :label="isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'"
-                variant-style="blue-no-background"
-                :target-path="isRegister ? '/login' : '/register'"
-            />
         </div>
     </div>
 </template>
@@ -52,6 +73,7 @@ import { authService } from '@/services/auth';
 import { useAccountStore } from '@/stores/accountStore';
 import Button from '../ui/Button.vue';
 import Input from '../ui/Input.vue';
+import Logo from '../ui/Logo.vue';
 
 interface AuthProps {
     mode: 'login' | 'register';
@@ -98,51 +120,160 @@ const submit = async () => {
 <style lang="css" scoped>
 .auth-error {
     color: #b42318;
-    font-size: 16.8px;
+    font-size: var(--fontSize-l);
+}
+
+.switch-form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+
+    color: var(--text-color-main);
+    letter-spacing: -0.008em;
+}
+
+.switch-form .button-content {
+    height: 24px;
+    padding: 0;
+    font-weight: 600;
+}
+
+.bottom-buttons .button-content--blue {
+    height: 48px;
+    font-weight: 600;
 }
 
 .bottom-buttons {
-    padding-top: 40.8px;
+    padding-top: 36px;
 
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 23px;
+}
+
+.inputs :deep(.label) {
+    font-size: var(--fontSize-l);
+    line-height: 20px;
+}
+
+.inputs :deep(input) {
+    margin-top: 8px;
+    height: 40px;
+    border-radius: 9px;
+    padding-left: 16px;
+    font-size: var(--fontSize-x);
 }
 
 .inputs {
     width: 100%;
-    padding-top: 43px;
+    padding-top: 36px;
 
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: 26px;
 }
 
 .desc {
-    padding-top: 9.2px;
+    padding-top: 8px;
     color: var(--text-color-main);
-    font-size: 19.2px;
-    font-weight: 300;
+    font-size: 16px;
+    line-height: 24px;
+    letter-spacing: -0.008em;
 }
 
 .title {
     color: var(--text-color-title);
-    font-size: 40.8px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 34px;
+    line-height: 48px;
+    letter-spacing: -0.02em;
     font-weight: 800;
 }
 
 .content-page {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    top: 50%;
-    left: 50%;
+    width: 424px;
+    max-width: 100%;
+    padding-block: 49px 40px;
+}
 
-    padding: 56.7px;
+.w55 {
+    flex: 5;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
 
-    width: 624px;
-    height: auto;
+.illustration {
+    display: block;
+    max-width: 100%;
+    margin: 110px auto 70px;
+}
 
+.support .title {
+    font-size: 36px;
+    line-height: 50px;
+}
+
+.support .desc {
+    padding-top: 22px;
+    font-size: var(--fontSize-xxl);
+    line-height: 30px;
+    letter-spacing: -0.02em;
+}
+
+.support {
+    width: 77.5%;
+    margin: 0 auto;
+    padding-block: 58px 40px;
+}
+
+.w45 {
+    flex: 4;
+    min-width: 0;
+    background: linear-gradient(90deg, #EEF4FF, #DDE8FF);
+}
+
+.container {
+    width: 100%;
+    min-height: 100dvh;
+    display: flex;
     background-color: #fff;
-    border-radius: 24px;
+    font-family: 'Inter', sans-serif;
+    font-size: var(--fontSize-x);
+}
+
+@media (min-width: 1680px) and (min-height: 960px) {
+    .support, .content-page {
+        zoom: 1.2;
+    }
+}
+
+@media (max-width: 1280px) {
+    .support .title {
+        font-size: 28px;
+        line-height: 36px;
+    }
+
+    .support .desc br {
+        display: none;
+    }
+}
+
+@media (max-width: 900px) {
+    .w45 {
+        display: none;
+    }
+
+    .w55 {
+        padding-inline: 24px;
+    }
+
+    .title {
+        font-size: 28px;
+        line-height: 38px;
+    }
 }
 </style>
