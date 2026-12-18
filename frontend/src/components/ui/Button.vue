@@ -3,11 +3,11 @@
     :class="[
       'button-content', 
       `button-content--${props.variantStyle}`,
-      { 'button-content--icon-right': props.svgPos === 'right' }
+      { 'button-content--icon-right': props.iconPos === 'right' }
     ]"
     @click="buttonClick"
   >
-    <img v-if="props.svg" :src="svgPath" alt="" />
+    <img v-if="props.icon" :src="iconPath" alt="" />
     <span>{{ props.label }}</span>
   </div>
 </template>
@@ -21,8 +21,8 @@ const router = useRouter();
 interface ButtonProp {
   label: string;
   variantStyle?: 'blue' | 'blue-no-background'; 
-  svg?: string;
-  svgPos?: 'left' | 'right';
+  icon?: string;
+  iconPos?: 'left' | 'right';
   targetPath?: string;
 }
 
@@ -35,7 +35,7 @@ const emit = defineEmits<{
   (e: 'click', event: MouseEvent): void;
 }>();
 
-const svgPath = computed(() => `./images/svg/${props.svg}.svg`);
+const iconPath = computed(() => `./images/svg/${props.icon}.svg`);
 
 const buttonClick = (event: MouseEvent) => {
   emit('click', event);

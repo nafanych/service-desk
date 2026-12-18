@@ -153,19 +153,6 @@ const submit = async () => {
     gap: 23px;
 }
 
-.inputs :deep(.label) {
-    font-size: var(--fontSize-l);
-    line-height: 20px;
-}
-
-.inputs :deep(input) {
-    margin-top: 8px;
-    height: 40px;
-    border-radius: 9px;
-    padding-left: 16px;
-    font-size: var(--fontSize-x);
-}
-
 .inputs {
     width: 100%;
     padding-top: 36px;
