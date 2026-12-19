@@ -34,18 +34,15 @@
                         :sections="['Все приоритеты', 'Высокий', 'Средний', 'Низкий']"
                     />
                 </div>
-
-                
             </div>
 
-            <div class="applications-table">
-
-            </div>
+            <Applications />
         </div>
     </main>
 </template>
 
 <script setup lang="ts">
+import Applications from '../sections/Applications.vue';
 import Button from '../ui/Button.vue';
 import CustomSelect from '../ui/CustomSelect.vue';
 import Input from '../ui/Input.vue';
@@ -55,6 +52,7 @@ import Input from '../ui/Input.vue';
 .toolbar {
     display: flex;
     padding-top: 38px;
+    padding-bottom: 28px;
 }
 
 .sections-container {
