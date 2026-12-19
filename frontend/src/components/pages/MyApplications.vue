@@ -13,11 +13,27 @@
             </div>
 
             <div class="toolbar">
-                <Input
-                    type="text"
-                    placeholder="Найти по теме или номеру"
-                    icon="search"
-                />
+                <div class="input-container">
+                    <Input
+                        type="text"
+                        placeholder="Найти по теме или номеру"
+                        icon="search"
+                    />
+                </div>
+                
+                <div class="sections-container">
+                    <CustomSelect
+                        :sections="['Все статусы', 'Новые', 'На проверке', 'В работе', 'Закрытые', 'Отклоненные']"
+                    />
+
+                    <CustomSelect
+                        :sections="['Все категории', 'Техника', 'Доступы', 'Программы', 'Сеть и интернет', 'Почта', 'Другие вопросы']"
+                    />
+
+                    <CustomSelect
+                        :sections="['Все приоритеты', 'Высокий', 'Средний', 'Низкий']"
+                    />
+                </div>
 
                 
             </div>
@@ -31,12 +47,27 @@
 
 <script setup lang="ts">
 import Button from '../ui/Button.vue';
+import CustomSelect from '../ui/CustomSelect.vue';
 import Input from '../ui/Input.vue';
 </script>
 
 <style lang="css" scoped>
 .toolbar {
+    display: flex;
     padding-top: 38px;
+}
+
+.sections-container {
+    padding-left: 12px;
+    width: 60%;
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.input-container {
+    width: 40%;
 }
 
 .title {
