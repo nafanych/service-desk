@@ -42,7 +42,7 @@ const servicesCards = [
     width: 100%;
     display: flex;
     flex-wrap: wrap;
-    gap: 21px;
+    gap: 20px 18px;
 
     padding-top: 22px;
 }

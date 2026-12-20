@@ -1,5 +1,5 @@
 <template>
-  <div 
+  <button type="button"
     :class="[
       'button-content', 
       `button-content--${props.variantStyle}`,
@@ -9,7 +9,7 @@
   >
     <img v-if="props.icon" :src="iconPath" alt="" />
     <span>{{ props.label }}</span>
-  </div>
+  </button>
 </template>
 
 <script setup lang="ts">
@@ -28,14 +28,14 @@ interface ButtonProp {
 
 const props = withDefaults(defineProps<ButtonProp>(), {
   variantStyle: 'blue',
-  svgPos: 'left',
+  iconPos: 'left',
 });
 
 const emit = defineEmits<{
   (e: 'click', event: MouseEvent): void;
 }>();
 
-const iconPath = computed(() => `./images/svg/${props.icon}.svg`);
+const iconPath = computed(() => `/images/svg/${props.icon}.svg`);
 
 const buttonClick = (event: MouseEvent) => {
   emit('click', event);
@@ -48,6 +48,8 @@ const buttonClick = (event: MouseEvent) => {
 
 <style lang="css" scoped>
 .button-content {
+  border: none;
+  font: inherit;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -74,5 +76,9 @@ const buttonClick = (event: MouseEvent) => {
   font-weight: 700;
   color: var(--color-main);
   background-color: transparent;
+}
+.button-content:focus-visible {
+  outline: 2px solid var(--color-main);
+  outline-offset: 3px;
 }
 </style>

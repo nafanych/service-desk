@@ -29,7 +29,7 @@ const props = withDefaults(defineProps<InputProp>(), {
     type: 'text'
 });
 
-const iconPath = computed(() => `./images/svg/${props.icon}.svg`);
+const iconPath = computed(() => `/images/svg/${props.icon}.svg`);
 const model = defineModel<string | number>();
 </script>
 

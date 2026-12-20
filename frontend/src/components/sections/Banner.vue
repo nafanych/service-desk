@@ -11,20 +11,20 @@
                         label="Создать заявку"
                         target-path="/my-applications/create"
                         variant-style="blue"
-                        svg="add"
+                        icon="add"
                     />
 
                     <Button
                         label="Мои заявки"
                         target-path="/my-applications"
                         variant-style="blue-no-background"
-                        svg="arrow_left"
-                        svg-pos="right"
+                        icon="arrow_left"
+                        icon-pos="right"
                     />
                 </div>
             </div>
             
-            <div class="div"><img src="/images/svg/event_1.svg" class="svg-effect" /></div>
+            <div class="illustration"><img src="/images/svg/event_1.svg" class="svg-effect" /></div>
         </div>
     </div>
 </template>
@@ -67,7 +67,7 @@ import Button from '../ui/Button.vue';
 .banner {
     position: relative;
     width: 100%;
-    height: 312px;
+    min-height: 292px;
     background: linear-gradient(90deg, #EDF4FF 0%, #DCE7FF 100%);
     border-radius: 24px;
 
@@ -79,5 +79,9 @@ import Button from '../ui/Button.vue';
     .title {
         font-size: 32px;
     }
+}
+.svg-effect {
+    display: block;
+    max-width: 100%;
 }
 </style>

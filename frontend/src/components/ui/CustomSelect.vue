@@ -1,20 +1,31 @@
 <template>
-    <div class="section-container" ref="clickContainer">
-        <div class="section current-section" @click="isSectionsListOpen = !isSectionsListOpen">
-            <div class="section-label">{{ currentSection }}</div>
-            <div class="arrow">
-                <img :src="setArrowImg" />
-            </div>
-        </div>
+    <div
+        ref="container"
+        class="section-container"
+        @keydown.esc="close"
+        @focusout="onFocusOut"
+    >
+        <button
+            ref="trigger"
+            class="section"
+            type="button"
+            :aria-expanded="open"
+            @click="open = !open"
+        >
+            {{ currentSection }}
+            <img :src="open ? '/images/svg/arrow_top.svg' : '/images/svg/arrow_bottom.svg'" alt="" />
+        </button>
 
-        <div class="sections-list" v-if="isSectionsListOpen">
-            <div class="section section-list"
+        <div v-if="open" class="sections-list">
+            <button
                 v-for="section in filteredSections"
                 :key="section"
-                @click="clickSection(section)"
+                class="section"
+                type="button"
+                @click="select(section)"
             >
                 {{ section }}
-            </div>
+            </button>
         </div>
     </div>
 </template>
@@ -22,70 +33,93 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-interface CustomSelectProp {
-    sections: string[];
-};
+const props = defineProps<{ sections: string[] }>();
+const currentSection = defineModel<string>({ required: true });
+const open = ref(false);
+const container = ref<HTMLElement>();
+const trigger = ref<HTMLButtonElement>();
+const filteredSections = computed(() => props.sections.filter(section => section !== currentSection.value));
 
-const props = withDefaults(defineProps<CustomSelectProp>(), {});
+function close() {
+    open.value = false;
+    trigger.value?.focus();
+}
 
-const currentSection = ref(props.sections[0]);
-const isSectionsListOpen = ref(false);
-const clickContainer = ref<HTMLElement | null>(null);
+function select(section: string) {
+    currentSection.value = section;
+    close();
+}
 
-const filteredSections = computed(() => props.sections.filter((section) => section !== currentSection.value));
-const setArrowImg = computed(() => isSectionsListOpen.value ? `./images/svg/arrow_top.svg` : `./images/svg/arrow_bottom.svg`);
+function onFocusOut(event: FocusEvent) {
+    if (!container.value?.contains(event.relatedTarget as Node | null)) {
+        open.value = false;
+    }
+}
 
-const clickSection = (newSection: string) => {
-    currentSection.value = newSection;
-    isSectionsListOpen.value = false;
-};
+function onOutsideClick(event: PointerEvent) {
+    if (!container.value?.contains(event.target as Node)) {
+        open.value = false;
+    }
+}
 
-const handleClickOutside = (event: MouseEvent) => {
-    if (!isSectionsListOpen.value) return;
-
-    if (clickContainer.value && !clickContainer.value.contains(event.target as Node)) {
-        isSectionsListOpen.value = false;
-    };
-};
-
-onMounted(() => document.addEventListener('click', handleClickOutside));
-onUnmounted(() => document.removeEventListener('click', handleClickOutside));
+onMounted(() => document.addEventListener('pointerdown', onOutsideClick));
+onUnmounted(() => document.removeEventListener('pointerdown', onOutsideClick));
 </script>
 
 <style lang="css" scoped>
+.section-container {
+    position: relative;
+}
+
 .section {
     display: flex;
     justify-content: space-between;
     align-items: center;
 
-    padding: 12px;
+    width: 100%;
+    padding: 0 15px;
     height: 46px;
 
     color: var(--text-color-desc);
     font-size: var(--fontSize-l);
     font-weight: 500;
+    line-height: 20px;
+    letter-spacing: -0.008em;
 
-    border: 1.2px solid #D6DDE9;
-    border-radius: 10.4px;
+    background-color: #fff;
+    border: 1px solid #DCE2ED;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.section:hover,
+.section:focus-visible,
+.section[aria-expanded="true"] {
+    color: var(--color-main);
+    background-color: #F9FBFE;
+}
+
+.section:focus-visible {
+    outline: 1px solid var(--color-main);
+    outline-offset: -2px;
 }
 
 .sections-list {
-    display: flex;
-    flex-direction: column;
-    padding-top: 14px;
-    gap: 14px;
+    position: absolute;
+    top: calc(100% + 6px);
+    z-index: 1;
+
+    width: 100%;
+    max-height: 45vh;
+    overflow-y: auto;
+
+    border: 1px solid #DCE2ED;
+    border-radius: 10px;
+    background-color: #fff;
 }
 
-.arrow {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    padding-left: 69px;
-}
-
-.section-container {
-    flex: 1;
-    cursor: pointer;
+.sections-list .section {
+    border: none;
+    border-radius: 0;
 }
 </style>
