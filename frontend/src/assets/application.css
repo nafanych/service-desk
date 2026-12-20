@@ -1,0 +1,52 @@
+.priority {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    color: var(--text-color-desc);
+    font-weight: 500;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    height: 28px;
+    border-radius: 20px;
+
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+}
+
+.new {
+    width: 88px;
+    background-color: #eaf1ff;
+    color: #2f5fe3;
+}
+
+.review {
+    width: 132px;
+    background-color: #f2ecff;
+    color: #7546c7;
+}
+
+.active {
+    width: 104px;
+    background-color: #fff4df;
+    color: #a86106;
+}
+
+.closed {
+    width: 102px;
+    background-color: #e4f7ef;
+    color: #0a805e;
+}
+
+.rejected {
+    width: 120px;
+    background-color: #fdecef;
+    color: #c13653;
+}

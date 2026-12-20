@@ -1,4 +1,3 @@
-
 <template>
     <header>
         <div class="container-left">
@@ -115,6 +114,10 @@ const getFirstAndLastSymbolName = (): string => {
 };
 
 const isActive = (path: string): boolean => {
+    if (path === '/my-applications') {
+        return route.path.startsWith('/my-applications');
+    }
+
     return route.path === path;
 };
 </script>

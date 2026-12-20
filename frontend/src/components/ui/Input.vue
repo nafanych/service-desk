@@ -80,4 +80,57 @@ input::placeholder {
     display: flex;
     flex-direction: column;
 }
+
+.form-field .label {
+    padding-bottom: 8px;
+
+    font-size: var(--fontSize-l);
+    line-height: 20px;
+}
+
+.form-field .input-content {
+    height: 46px;
+
+    border: 1px solid #D6DDE9;
+    border-radius: 9px;
+}
+
+.form-field .input-content:focus-within {
+    outline: 1px solid var(--color-main);
+}
+
+.form-field input {
+    padding-left: 15px;
+
+    color: var(--text-color-desc);
+    user-select: text;
+}
+
+.search-field .input-content {
+    height: 46px;
+
+    border: 1px solid #DCE2ED;
+    border-radius: 10px;
+    background-color: #fff;
+}
+
+.search-field .input-content:focus-within {
+    border-color: var(--color-main);
+}
+
+.search-field img {
+    margin-left: 15px;
+}
+
+.search-field input {
+    min-width: 0;
+    padding-left: 10px;
+
+    letter-spacing: -0.008em;
+    user-select: text;
+}
+
+.search-field input::placeholder {
+    color: #8190A8;
+}
 </style>

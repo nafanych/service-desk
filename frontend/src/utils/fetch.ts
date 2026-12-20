@@ -1,12 +1,15 @@
 const debugMode = true;
 
-export const apiRequest = async (event: string, type: 'POST' | 'GET', data?: any) => {
+export const apiRequest = async (event: string, type: 'POST' | 'GET', data?: any, signal?: AbortSignal) => {
+    const isForm = data instanceof FormData;
+
     const response = await fetch(`/api/${event}`, {
         method: type,
-        headers: {
+        signal: signal ?? null,
+        headers: isForm ? {} : {
             'Content-Type': 'application/json'
         },
-        body: type === 'GET' ? undefined : JSON.stringify(data)
+        body: type === 'GET' || isForm ? data : JSON.stringify(data)
     });
 
     if (!response.headers.get('content-type')?.includes('application/json')) {

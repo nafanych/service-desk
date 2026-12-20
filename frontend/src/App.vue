@@ -1,35 +1,37 @@
-
 <template>
-  <Header v-if="!route.meta.hideHeader" />
-  <RouterView />
+    <Header v-if="!route.meta.hideHeader" />
+    <RouterView />
 </template>
 
 <script setup lang="ts">
-import { RouterView, useRoute } from 'vue-router';
-import { onMounted } from 'vue';
-import { authService } from '@/services/auth';
+import { RouterView, useRoute, useRouter } from 'vue-router';
+import { watch } from 'vue';
 import { useAccountStore } from '@/stores/accountStore';
+import { useApplicationsStore } from '@/stores/applicationsStore';
 import Header from './components/layout/Header.vue';
 
 const route = useRoute();
+const router = useRouter();
 const accountStore = useAccountStore();
+const applicationsStore = useApplicationsStore();
 
-onMounted(async () => {
-    try {
-        const result = await authService.getSession();
+watch([() => accountStore.accountData, () => route.path], ([account, path], previous, onCleanup) => {
+    applicationsStore.applications = [];
+    applicationsStore.error = '';
 
-        if (accountStore.accountData === undefined) {
-            accountStore.accountData = result.data.account;
+    if (!account) {
+        if (account === null && route.meta.requiresAuth) {
+            router.replace('/login');
         }
-    } catch (error) {
-        console.error('не удалось проверить токен', error);
-    };
-});
-</script>
 
-<!-- <style lang="css" scoped>
-main {
-    padding-left: 120px;
-    padding-right: 120px;
-}
-</style> -->
+        return;
+    }
+
+    if (path === '/' || path === '/my-applications') {
+        const controller = new AbortController();
+
+        onCleanup(() => controller.abort());
+        applicationsStore.loadApplications(controller.signal);
+    }
+}, { immediate: true });
+</script>

@@ -9,7 +9,9 @@
             </RouterLink>
         </div>
 
-        <div class="applications" :class="{ compact }">
+        <div v-if="applicationsStore.error" role="alert">{{ applicationsStore.error }}</div>
+
+        <div v-else class="applications" :class="{ compact }">
             <div class="row headings">
                 <span>Номер</span>
                 <span>Тема</span>
@@ -19,7 +21,12 @@
                 <span>Изменено</span>
             </div>
 
-            <div v-for="application in applications" :key="application.id" class="row application">
+            <RouterLink
+                v-for="application in applications"
+                :key="application.id"
+                :to="`/my-applications/${application.id}`"
+                class="row application"
+            >
                 <span class="number">#{{ application.id }}</span>
 
                 <div class="subject">
@@ -38,16 +45,19 @@
                 </span>
 
                 <span class="executor">{{ application.executor || 'Не назначен' }}</span>
-                <span class="date">{{ application.edit }}</span>
+                <span class="date">{{ applicationsStore.formatDate(application.edit) }}</span>
 
                 <img class="chevron" src="/images/svg/applications/chevron.svg" alt="" />
-            </div>
+            </RouterLink>
         </div>
     </section>
 </template>
 
 <script setup lang="ts">
-import type { Application, ApplicationPriority, ApplicationStatus } from '@shared/applications';
+import type { Application } from '@shared/applications';
+import { useApplicationsStore } from '@/stores/applicationsStore';
+
+const applicationsStore = useApplicationsStore();
 
 interface ApplicationsProps {
     applications: Application[];
@@ -56,19 +66,7 @@ interface ApplicationsProps {
 
 defineProps<ApplicationsProps>();
 
-const statuses: Record<ApplicationStatus, string> = {
-    'Новая': 'new',
-    'На проверке': 'review',
-    'В работе': 'active',
-    'Закрыта': 'closed',
-    'Отклонена': 'rejected'
-};
-
-const priorities: Record<ApplicationPriority, string> = {
-    'Высокий': 'high',
-    'Средний': 'medium',
-    'Низкий': 'low'
-};
+const { statuses, priorities } = applicationsStore;
 </script>
 
 <style lang="css" scoped>
@@ -153,11 +151,19 @@ const priorities: Record<ApplicationPriority, string> = {
 }
 
 .application {
+    color: inherit;
+    text-decoration: none;
+
     min-height: 76px;
     padding-top: 12px;
     padding-bottom: 12px;
 
     border-top: 1px solid #E2E7F1;
+}
+
+.application:focus-visible {
+    outline: 2px solid var(--color-main);
+    outline-offset: -2px;
 }
 
 .compact .application {
@@ -194,57 +200,6 @@ const priorities: Record<ApplicationPriority, string> = {
     color: var(--text-color-desc);
     word-break: break-word;
 }
-
-.priority {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-
-    color: var(--text-color-desc);
-    font-weight: 500;
-}
-
-.status {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-
-    height: 28px;
-    border-radius: 20px;
-
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 18px;
-}
-
-.new {
-    width: 88px;
-    background-color: #eaf1ff;
-    color: #2f5fe3;
-}
-
-.review {
-    width: 132px;
-    background-color: #f2ecff;
-    color: #7546c7;
-}
-
-.active {
-    width: 104px;
-    background-color: #fff4df;
-    color: #a86106;
-}
-
-.closed {
-    width: 102px;
-    background-color: #e4f7ef;
-    color: #0a805e;
-}
-
-.rejected {
-    width: 120px;
-    background-color: #fdecef;
-    color: #c13653;
-}
 </style>
+
+<style src="../../assets/application.css" scoped></style>

@@ -92,6 +92,14 @@ onUnmounted(() => document.removeEventListener('pointerdown', onOutsideClick));
     cursor: pointer;
 }
 
+.form-field .section {
+    font-size: var(--fontSize-x);
+    font-weight: 400;
+
+    border-color: #D6DDE9;
+    border-radius: 9px;
+}
+
 .section:hover,
 .section:focus-visible,
 .section[aria-expanded="true"] {

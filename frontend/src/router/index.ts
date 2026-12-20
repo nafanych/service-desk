@@ -1,5 +1,8 @@
 import Home from '@/components/pages/Home.vue'
-import Login from '@/components/pages/Auth.vue'
+import CreateApplication from '@/components/pages/CreateApplication.vue'
+import Application from '@/components/pages/Application.vue'
+import { useAccountStore } from '@/stores/accountStore'
+import { authService } from '@/services/auth'
 import MyApplications from '@/components/pages/MyApplications.vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import Auth from '@/components/pages/Auth.vue'
@@ -13,7 +16,18 @@ const router = createRouter({
     },
     {
       path: '/my-applications',
-      component: MyApplications
+      component: MyApplications,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/my-applications/create',
+      component: CreateApplication,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/my-applications/:id(\\d+)',
+      component: Application,
+      meta: { requiresAuth: true }
     },
     {
       path: '/login',
@@ -28,6 +42,23 @@ const router = createRouter({
       meta: { hideHeader: true }
     }
   ],
+})
+
+router.beforeEach(async to => {
+  const accountStore = useAccountStore()
+
+  if (accountStore.accountData === undefined) {
+    try {
+      const result = await authService.getSession()
+      accountStore.accountData = result.data.account
+    } catch (error) {
+      console.error('не удалось проверить токен', error)
+    }
+  }
+
+  if (to.meta.requiresAuth && !accountStore.accountData) {
+    return { path: '/login', query: { redirect: to.path } }
+  }
 })
 
 export default router

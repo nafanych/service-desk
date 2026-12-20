@@ -1,4 +1,3 @@
-
 <template>
     <div class="container">
         <div class="w45">
@@ -68,7 +67,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { authService } from '@/services/auth';
 import { useAccountStore } from '@/stores/accountStore';
 import Button from '../ui/Button.vue';
@@ -81,6 +80,7 @@ interface AuthProps {
 
 const props = defineProps<AuthProps>();
 const router = useRouter();
+const route = useRoute();
 const accountStore = useAccountStore();
 const isRegister = computed(() => props.mode === 'register');
 
@@ -107,7 +107,13 @@ const submit = async () => {
 
         accountStore.accountData = result.data.account;
         password.value = '';
-        await router.push('/');
+        const redirect = route.query.redirect;
+
+        if (typeof redirect === 'string' && /^\/my-applications(\/(create|\d+))?$/.test(redirect)) {
+            await router.push(redirect);
+        } else {
+            await router.push('/');
+        }
     } catch (error) {
         authError.value = error instanceof Error ? error.message : 'не удалось выполнить запрос';
     } finally {

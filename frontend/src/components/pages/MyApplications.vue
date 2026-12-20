@@ -13,6 +13,7 @@
         <div class="toolbar">
             <Input
                 v-model="search"
+                class="search-field"
                 type="text"
                 placeholder="Найти по теме или номеру"
                 icon="search"
@@ -25,12 +26,12 @@
 
             <CustomSelect
                 v-model="category"
-                :sections="categories"
+                :sections="['Все категории', ...categories]"
             />
 
             <CustomSelect
                 v-model="priority"
-                :sections="['Все приоритеты', 'Высокий', 'Средний', 'Низкий']"
+                :sections="['Все приоритеты', ...priorities]"
             />
         </div>
 
@@ -40,7 +41,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { ApplicationStatus } from '@shared/applications';
+import { categories, priorities, type ApplicationStatus } from '@shared/applications';
 import { useApplicationsStore } from '@/stores/applicationsStore';
 import Applications from '../sections/Applications.vue';
 import Button from '../ui/Button.vue';
@@ -53,8 +54,6 @@ const search = ref('');
 const status = ref('Все статусы');
 const category = ref('Все категории');
 const priority = ref('Все приоритеты');
-
-const categories = ['Все категории', 'Техника', 'Доступы', 'Программы', 'Сеть и интернет', 'Почта', 'Другие вопросы'];
 
 const statuses: Record<string, ApplicationStatus> = {
     'Новые': 'Новая',
@@ -116,32 +115,5 @@ main {
 
     margin-top: 38px;
     margin-bottom: 27px;
-}
-
-.toolbar :deep(.input-content) {
-    height: 46px;
-
-    border: 1px solid #DCE2ED;
-    border-radius: 10px;
-    background-color: #fff;
-}
-
-.toolbar :deep(.input-content:focus-within) {
-    border-color: var(--color-main);
-}
-
-.toolbar :deep(.input-content img) {
-    margin-left: 15px;
-}
-
-.toolbar :deep(input) {
-    padding-left: 10px;
-    min-width: 0;
-    letter-spacing: -0.008em;
-    user-select: text;
-}
-
-.toolbar :deep(input::placeholder) {
-    color: #8190a8;
 }
 </style>

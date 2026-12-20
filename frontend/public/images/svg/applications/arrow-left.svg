@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="17" height="17" viewBox="0 0 17 17">
+  <defs>
+    <clipPath id="clip0">
+      <rect width="17" height="17"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip0)">
+    <g transform="translate(3.54, 3.54)">
+      <path d="M4.96 9.92L0 4.96L4.96 0" fill="none" stroke="#61708A" stroke-width="1.31" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M4.5 10.38C4.75 10.64 5.17 10.64 5.42 10.38C5.68 10.12 5.68 9.71 5.42 9.45L4.96 9.92L4.5 10.38ZM0 4.96L-0.46 4.5C-0.72 4.75 -0.72 5.17 -0.46 5.42L0 4.96ZM5.42 0.46C5.68 0.21 5.68 -0.21 5.42 -0.46C5.17 -0.72 4.75 -0.72 4.5 -0.46L4.96 0L5.42 0.46ZM4.96 9.92L5.42 9.45L0.46 4.5L0 4.96L-0.46 5.42L4.5 10.38L4.96 9.92ZM0 4.96L0.46 5.42L5.42 0.46L4.96 0L4.5 -0.46L-0.46 4.5L0 4.96Z" fill="#61708A" stroke="none"/>
+    </g>
+    <g transform="translate(3.54, 8.5)">
+      <path d="M9.92 0L0 0" fill="none" stroke="#61708A" stroke-width="1.31" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M9.92 0.66C10.28 0.66 10.57 0.36 10.57 0C10.57 -0.36 10.28 -0.66 9.92 -0.66L9.92 0L9.92 0.66ZM0 -0.66C-0.36 -0.66 -0.66 -0.36 -0.66 0C-0.66 0.36 -0.36 0.66 0 0.66L0 0L0 -0.66ZM9.92 0L9.92 -0.66L0 -0.66L0 0L0 0.66L9.92 0.66L9.92 0Z" fill="#61708A" stroke="none"/>
+    </g>
+  </g>
+</svg>

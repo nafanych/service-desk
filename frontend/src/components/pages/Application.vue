@@ -1,0 +1,335 @@
+<template>
+    <main class="application-page">
+        <RouterLink class="back" to="/my-applications">
+            <img src="/images/svg/applications/arrow-left.svg" alt="" />
+            Мои заявки
+        </RouterLink>
+
+        <div v-if="error" class="error" role="alert">{{ error }}</div>
+
+        <template v-if="application">
+            <div class="page-title">
+                <div class="subject">{{ application.title }}</div>
+
+                <div class="status" :class="status">
+                    <img :src="`/images/svg/applications/${status}.svg`" alt="" />
+                    {{ application.status }}
+                </div>
+            </div>
+
+            <div class="columns">
+                <div class="content">
+                    <div class="panel request">
+                        <div class="top-bar">
+                            <div class="panel-title">Заявка #{{ application.id }}</div>
+                            <div class="date">Создана {{ createdAt }}</div>
+                        </div>
+
+                        <div class="description">{{ application.description }}</div>
+
+                        <div v-if="application.attachments.length" class="attachments">
+                            <div class="title">Вложения</div>
+
+                            <a
+                                v-for="file in application.attachments"
+                                :key="file.id"
+                                :href="`/api/applications/${application.id}/files/${file.id}`"
+                                :download="file.name"
+                                class="file"
+                            >
+                                <div class="icon">
+                                    <img
+                                        :src="file.mimeType === 'application/pdf' ? '/images/svg/applications/paperclip.svg' : '/images/svg/applications/image.svg'"
+                                        alt=""
+                                    />
+                                </div>
+
+                                <div class="file-info">
+                                    <div class="name">{{ file.name }}</div>
+                                    <div class="size">{{ Math.ceil(file.size / 1024) }} КБ</div>
+                                </div>
+
+                                <img src="/images/svg/applications/download.svg" alt="" />
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="panel history">
+                        <div class="panel-title">История изменений</div>
+
+                        <div
+                            v-for="entry in application.history"
+                            :key="entry.id"
+                            class="event"
+                        >
+                            <div class="icon">
+                                <img :src="entry.id === creationId ? '/images/svg/applications/plus.svg' : '/images/svg/applications/paperclip.svg'" alt="" />
+                            </div>
+
+                            <div class="event-info">
+                                <div class="name">{{ entry.author }}</div>
+                                <div class="action">{{ entry.action }}</div>
+                            </div>
+
+                            <div class="date">{{ applicationsStore.formatDate(entry.createdAt) }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel details">
+                    <div class="panel-title">О заявке</div>
+
+                    <div class="item">
+                        <span class="label">Заявитель</span>
+                        <span>{{ application.author }}</span>
+                    </div>
+
+                    <div class="item">
+                        <span class="label">Исполнитель</span>
+                        <span>{{ application.executor || 'Не назначен' }}</span>
+                    </div>
+
+                    <div class="item">
+                        <span class="label">Категория</span>
+                        <span>{{ application.theme }}</span>
+                    </div>
+
+                    <div class="item">
+                        <span class="label">Приоритет</span>
+
+                        <div class="priority">
+                            <img :src="`/images/svg/applications/${applicationsStore.priorities[application.priority]}.svg`" alt="" />
+                            {{ application.priority }}
+                        </div>
+                    </div>
+
+                    <div class="item">
+                        <span class="label">Статус</span>
+
+                        <div class="status" :class="status">
+                            <img :src="`/images/svg/applications/${status}.svg`" alt="" />
+                            {{ application.status }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </main>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { useApplicationsStore } from '@/stores/applicationsStore';
+import type { ApplicationDetails } from '@shared/applications';
+
+const route = useRoute();
+const applicationsStore = useApplicationsStore();
+
+const application = ref<ApplicationDetails>();
+const error = ref('');
+
+const status = computed(() => application.value && applicationsStore.statuses[application.value.status]);
+const creationId = computed(() => application.value?.history.at(-1)?.id);
+
+const createdAt = computed(() => {
+    if (!application.value) return '';
+
+    const date = new Date(application.value.createdAt);
+    const day = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+    return `${day} в ${time}`;
+});
+
+watch(() => route.params.id, async id => {
+    if (typeof id !== 'string') return;
+
+    application.value = undefined;
+    error.value = '';
+
+    try {
+        const result = await applicationsStore.getApplication(id);
+
+        if (route.params.id === id) {
+            application.value = result;
+        }
+    } catch (err) {
+        if (route.params.id === id) {
+            error.value = err instanceof Error ? err.message : 'не удалось открыть заявку';
+        }
+    }
+}, { immediate: true });
+</script>
+
+<style src="../../assets/applicationPage.css" scoped></style>
+<style src="../../assets/application.css" scoped></style>
+
+<style lang="css" scoped>
+.page-title {
+    margin-top: 15px;
+    margin-bottom: 31px;
+    line-height: 52px;
+}
+
+.subject, .description, .name, .action {
+    word-break: break-word;
+    user-select: text;
+}
+
+.status {
+    flex-shrink: 0;
+    letter-spacing: normal;
+}
+
+.top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.request {
+    padding-bottom: 42px;
+}
+
+.date, .size, .action, .label {
+    color: var(--text-color-main);
+    font-weight: 400;
+}
+
+.description {
+    margin-top: 26px;
+
+    font-size: 16px;
+    line-height: 26px;
+    white-space: pre-wrap;
+}
+
+.attachments {
+    margin-top: 33px;
+}
+
+.title {
+    color: var(--text-color-title);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+}
+
+.file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    min-height: 68px;
+    margin-top: 13px;
+    padding: 12px 21px 12px 16px;
+
+    background-color: #F8FAFE;
+    border: 1px solid #E2E7F1;
+    border-radius: 10px;
+    text-decoration: none;
+}
+
+.icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+
+    background-color: #E8EFFF;
+    border-radius: 9px;
+}
+
+.file-info, .event-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.name {
+    color: var(--text-color-title);
+    font-weight: 500;
+}
+
+.size {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.history {
+    margin-top: 20px;
+    padding-bottom: 31px;
+}
+
+.event {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+
+    margin-top: 28px;
+}
+
+.event .icon {
+    position: relative;
+    margin-top: 4px;
+
+    background-color: #F1F4F9;
+    border-radius: 50%;
+}
+
+.event + .event .icon::before {
+    content: '';
+    position: absolute;
+    bottom: 39px;
+    width: 2px;
+    height: 36px;
+    background-color: #E2E7F1;
+}
+
+.event .name {
+    font-size: var(--fontSize-x);
+    font-weight: 600;
+    line-height: 22px;
+}
+
+.action {
+    margin-top: 4px;
+    line-height: 21px;
+}
+
+.event .date {
+    padding-top: 3px;
+    font-size: 13px;
+}
+
+.details {
+    align-self: start;
+    padding: 25px 25px 18px;
+}
+
+.details .panel-title {
+    margin-bottom: 11px;
+}
+
+.item {
+    display: grid;
+    grid-template-columns: 138px 1fr;
+    align-items: center;
+
+    min-height: 52px;
+
+    color: var(--text-color-title);
+    font-weight: 500;
+    line-height: 22px;
+    word-break: break-word;
+}
+
+.item + .item {
+    border-top: 1px solid #E2E7F1;
+}
+</style>

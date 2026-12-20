@@ -31,6 +31,10 @@ export class Database {
         }
     };
 
+    public getConnection() {
+        return this.DB.promise().getConnection();
+    }
+
     public async dbQuery<T = any>(query: string, data?: any[]): Promise<T> {
         return new Promise<T>((resolve, reject) => {
             this.DB.query(query, data, (err, results) => {
