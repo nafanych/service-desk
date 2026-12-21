@@ -1,13 +1,15 @@
 <template>
     <main class="application-page">
-        <RouterLink class="back" to="/my-applications">
+        <RouterLink class="back" :to="backPath">
             <img src="/images/svg/applications/arrow-left.svg" alt="" />
-            Мои заявки
+            {{ editId ? `К заявке #${editId}` : 'Мои заявки' }}
         </RouterLink>
 
-        <div class="page-title">Новая заявка</div>
+        <div class="page-title">{{ editId ? `Редактирование заявки #${editId}` : 'Новая заявка' }}</div>
 
-        <div class="columns">
+        <div v-if="editId && !application && error" class="error" role="alert">{{ error }}</div>
+
+        <div v-if="!editId || application" class="columns">
             <div class="panel request">
                 <div class="panel-title">Обращение</div>
 
@@ -50,6 +52,29 @@
                         <span class="hint">PNG, JPG или PDF до 10 МБ</span>
                     </button>
 
+                    <div v-for="attachment in attachments" :key="attachment.id" class="existing-file">
+                        <div class="file-icon">
+                            <img
+                                :src="attachment.mimeType === 'application/pdf' ? '/images/svg/applications/paperclip.svg' : '/images/svg/applications/image.svg'"
+                                alt=""
+                            />
+                        </div>
+
+                        <div class="file-info">
+                            <div class="file-name">{{ attachment.name }}</div>
+                            <div class="hint">{{ Math.ceil(attachment.size / 1024) }} КБ</div>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="remove-file"
+                            :aria-label="`Удалить ${attachment.name}`"
+                            @click="removedIds.push(attachment.id)"
+                        >
+                            <img src="/images/svg/applications/x.svg" alt="" />
+                        </button>
+                    </div>
+
                     <div v-if="file" class="selected-file">
                         <span>{{ file.name }}</span>
 
@@ -59,9 +84,9 @@
 
                 <div v-if="error" class="error" role="alert">{{ error }}</div>
 
-                <div class="buttons">
+                <div class="buttons" :class="{ editing: editId }">
                     <Button
-                        label="Отправить заявку"
+                        :label="editId ? 'Сохранить изменения' : 'Отправить заявку'"
                         :disabled="isSubmitting"
                         @click="submit"
                     />
@@ -69,14 +94,14 @@
                     <Button
                         label="Отмена"
                         variant-style="blue-no-background"
-                        target-path="/my-applications"
+                        :target-path="backPath"
                         :disabled="isSubmitting"
                     />
                 </div>
             </div>
 
             <div class="sidebar">
-                <div class="panel parameters">
+                <div class="panel parameters" :class="{ editing: editId }">
                     <div class="panel-title">Параметры</div>
 
                     <div class="category">
@@ -99,7 +124,17 @@
                         />
                     </div>
 
-                    <div class="hint">Исполнитель возьмёт заявку из очереди.</div>
+                    <div v-if="editId" class="executor">
+                        <div class="label">Исполнитель</div>
+
+                        <CustomSelect
+                            class="form-field"
+                            v-model="executor"
+                            :sections="executors.map(option => option.label)"
+                        />
+                    </div>
+
+                    <div v-else class="hint">Исполнитель возьмёт заявку из очереди.</div>
                 </div>
 
                 <div class="notifications">
@@ -108,7 +143,7 @@
                         Уведомления на почту
                     </div>
 
-                    Письма о назначении исполнителя и смене статуса придут на {{ accountStore.accountData?.mail }}.
+                    Письма о назначении исполнителя и смене статуса придут на {{ editId ? application?.authorMail : accountStore.accountData?.mail }}.
                 </div>
             </div>
         </div>
@@ -116,15 +151,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
-import { categories, priorities, maxFileSize } from '@shared/applications';
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { categories, priorities, maxFileSize, type ApplicationDetails } from '@shared/applications';
 import { useAccountStore } from '@/stores/accountStore';
 import { useApplicationsStore } from '@/stores/applicationsStore';
 import Input from '../ui/Input.vue';
 import Button from '../ui/Button.vue';
 import CustomSelect from '../ui/CustomSelect.vue';
 
+const route = useRoute();
 const router = useRouter();
 const accountStore = useAccountStore();
 const applicationsStore = useApplicationsStore();
@@ -133,12 +169,68 @@ const title = ref('');
 const description = ref('');
 const theme = ref('');
 const priority = ref('');
+const executor = ref('');
+
+const application = ref<ApplicationDetails>();
+const removedIds = ref<number[]>([]);
+
+const editId = computed(() => typeof route.params.id === 'string' ? route.params.id : undefined);
+const backPath = computed(() => editId.value ? `/queue/${editId.value}` : '/my-applications');
+
+const executors = computed(() => {
+    const accounts = application.value?.executors ?? [];
+
+    return accounts.map(account => {
+        const duplicate = accounts.some(other => other.name === account.name && other.id !== account.id);
+
+        return { id: account.id, label: duplicate ? `${account.name} (#${account.id})` : account.name };
+    });
+});
+
+const attachments = computed(() => application.value?.attachments.filter(file => !removedIds.value.includes(file.id)) ?? []);
 
 const fileInput = ref<HTMLInputElement>();
 const file = ref<File | null>(null);
 
 const error = ref('');
 const isSubmitting = ref(false);
+
+watch(editId, async id => {
+    application.value = undefined;
+    removedIds.value = [];
+    file.value = null;
+    error.value = '';
+
+    title.value = '';
+    description.value = '';
+    theme.value = '';
+    priority.value = '';
+    executor.value = '';
+
+    if (!id) return;
+
+    try {
+        const result = await applicationsStore.getApplication(id);
+
+        if (editId.value !== id) return;
+
+        if (!result.canEdit) {
+            error.value = 'редактирование заявки недоступно';
+            return;
+        }
+
+        application.value = result;
+        title.value = result.title;
+        description.value = result.description;
+        theme.value = result.theme;
+        priority.value = result.priority;
+        executor.value = executors.value.find(option => option.id === result.executorId)?.label ?? '';
+    } catch (err) {
+        if (editId.value === id) {
+            error.value = err instanceof Error ? err.message : 'не удалось открыть заявку';
+        }
+    }
+}, { immediate: true });
 
 const selectFile = (files?: FileList | null) => {
     if (!files?.length) return;
@@ -176,6 +268,20 @@ const submit = async () => {
     form.set('theme', theme.value);
     form.set('priority', priority.value);
 
+    const editingId = editId.value;
+
+    if (editingId) {
+        const selected = executors.value.find(option => option.label === executor.value);
+
+        if (!selected) {
+            error.value = 'выберите исполнителя';
+            return;
+        }
+
+        form.set('executorId', String(selected.id));
+        form.set('removedIds', removedIds.value.join(','));
+    }
+
     if (file.value) {
         form.set('file', file.value);
     }
@@ -184,11 +290,13 @@ const submit = async () => {
     error.value = '';
 
     try {
-        const id = await applicationsStore.createApplication(form);
+        const id = await applicationsStore.saveApplication(form, editingId);
 
-        await router.push(`/my-applications/${id}`);
+        if (editId.value === editingId) {
+            await router.push(`/${editingId ? 'queue' : 'my-applications'}/${id}`);
+        }
     } catch (err) {
-        error.value = err instanceof Error ? err.message : 'не удалось отправить заявку';
+        error.value = err instanceof Error ? err.message : 'не удалось сохранить заявку';
     } finally {
         isSubmitting.value = false;
     }
@@ -280,6 +388,59 @@ textarea:focus,
     word-break: break-word;
 }
 
+.existing-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    min-height: 68px;
+    margin-top: 16px;
+    padding: 12px 21px 12px 16px;
+
+    border: 1px solid #E2E7F1;
+    border-radius: 10px;
+    background-color: #F8FAFE;
+}
+
+.file-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 38px;
+    height: 38px;
+
+    border-radius: 9px;
+    background-color: #E8EFFF;
+}
+
+.file-info {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+}
+
+.file-name {
+    color: var(--text-color-title);
+    font-weight: 500;
+}
+
+.remove-file {
+    display: flex;
+    align-items: center;
+
+    padding: 4px;
+
+    border: none;
+    background-color: transparent;
+    cursor: pointer;
+}
+
+.remove-file:focus-visible {
+    outline: 1px solid var(--color-main);
+}
+
 .choose {
     padding: 0;
     border: none;
@@ -311,6 +472,13 @@ textarea:focus,
     font-weight: 600;
 }
 
+.buttons.editing .button-content--blue {
+    justify-content: flex-start;
+
+    width: 218px;
+    padding-left: 12px;
+}
+
 .buttons .button-content--blue-no-background {
     width: 112px;
 
@@ -322,11 +490,15 @@ textarea:focus,
     padding: 23px 25px;
 }
 
+.parameters.editing {
+    padding-bottom: 49px;
+}
+
 .category {
     margin-top: 24px;
 }
 
-.priority {
+.priority, .executor {
     margin-top: 21px;
 }
 

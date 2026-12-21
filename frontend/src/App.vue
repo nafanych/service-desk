@@ -27,11 +27,11 @@ watch([() => accountStore.accountData, () => route.path], ([account, path], prev
         return;
     }
 
-    if (path === '/' || path === '/my-applications') {
+    if (path === '/' || path === '/my-applications' || path === '/queue') {
         const controller = new AbortController();
 
         onCleanup(() => controller.abort());
-        applicationsStore.loadApplications(controller.signal);
+        applicationsStore.loadApplications(controller.signal, path === '/queue');
     }
 }, { immediate: true });
 </script>

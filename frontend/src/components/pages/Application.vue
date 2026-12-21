@@ -1,8 +1,8 @@
 <template>
     <main class="application-page">
-        <RouterLink class="back" to="/my-applications">
+        <RouterLink class="back" :to="queue ? '/queue' : '/my-applications'">
             <img src="/images/svg/applications/arrow-left.svg" alt="" />
-            Мои заявки
+            {{ queue ? 'Очередь заявок' : 'Мои заявки' }}
         </RouterLink>
 
         <div v-if="error" class="error" role="alert">{{ error }}</div>
@@ -15,6 +15,23 @@
                     <img :src="`/images/svg/applications/${status}.svg`" alt="" />
                     {{ application.status }}
                 </div>
+
+                <Button
+                    v-if="queue && application.canEdit"
+                    class="edit"
+                    label="Редактировать"
+                    variant-style="blue-no-background"
+                    icon="applications/pencil"
+                    :target-path="`/queue/${application.id}/edit`"
+                />
+
+                <Button
+                    v-else-if="queue && application.status === 'Новая'"
+                    class="take"
+                    label="Взять в работу"
+                    :disabled="isUpdating"
+                    @click="changeStatus('В работе')"
+                />
             </div>
 
             <div class="columns">
@@ -63,7 +80,7 @@
                             class="event"
                         >
                             <div class="icon">
-                                <img :src="entry.id === creationId ? '/images/svg/applications/plus.svg' : '/images/svg/applications/paperclip.svg'" alt="" />
+                                <img :src="`/images/svg/applications/${historyIcon(entry.action)}.svg`" alt="" />
                             </div>
 
                             <div class="event-info">
@@ -76,40 +93,77 @@
                     </div>
                 </div>
 
-                <div class="panel details">
-                    <div class="panel-title">О заявке</div>
+                <div class="sidebar">
+                    <div class="panel details">
+                        <div class="panel-title">О заявке</div>
 
-                    <div class="item">
-                        <span class="label">Заявитель</span>
-                        <span>{{ application.author }}</span>
-                    </div>
+                        <div class="item">
+                            <span class="label">Заявитель</span>
+                            <span>{{ application.author }}</span>
+                        </div>
 
-                    <div class="item">
-                        <span class="label">Исполнитель</span>
-                        <span>{{ application.executor || 'Не назначен' }}</span>
-                    </div>
+                        <div class="item">
+                            <span class="label">Исполнитель</span>
+                            <span>{{ application.executor || 'Не назначен' }}</span>
+                        </div>
 
-                    <div class="item">
-                        <span class="label">Категория</span>
-                        <span>{{ application.theme }}</span>
-                    </div>
+                        <div class="item">
+                            <span class="label">Категория</span>
+                            <span>{{ application.theme }}</span>
+                        </div>
 
-                    <div class="item">
-                        <span class="label">Приоритет</span>
+                        <div class="item">
+                            <span class="label">Приоритет</span>
 
-                        <div class="priority">
-                            <img :src="`/images/svg/applications/${applicationsStore.priorities[application.priority]}.svg`" alt="" />
-                            {{ application.priority }}
+                            <div class="priority">
+                                <img :src="`/images/svg/applications/${applicationsStore.priorities[application.priority]}.svg`" alt="" />
+                                {{ application.priority }}
+                            </div>
+                        </div>
+
+                        <div class="item">
+                            <span class="label">Статус</span>
+
+                            <div class="status" :class="status">
+                                <img :src="`/images/svg/applications/${status}.svg`" alt="" />
+                                {{ application.status }}
+                            </div>
                         </div>
                     </div>
 
-                    <div class="item">
-                        <span class="label">Статус</span>
+                    <div v-if="queue && application.canEdit" class="panel review-panel">
+                        <div class="panel-title">Передача на проверку</div>
 
-                        <div class="status" :class="status">
-                            <img :src="`/images/svg/applications/${status}.svg`" alt="" />
-                            {{ application.status }}
+                        <div class="review-description">
+                            Когда закончите работу, отправьте заявку на проверку заявителю.
                         </div>
+
+                        <Button
+                            label="Передать на проверку"
+                            :disabled="isUpdating"
+                            @click="changeStatus('На проверке')"
+                        />
+                    </div>
+
+                    <div v-if="application.isAuthor && application.status === 'На проверке'" class="panel review-panel">
+                        <div class="panel-title">Проверка результата</div>
+
+                        <div class="review-description">
+                            Проверьте результат работы. Если проблема осталась, отклоните заявку.
+                        </div>
+
+                        <Button
+                            label="Закрыть заявку"
+                            :disabled="isUpdating"
+                            @click="changeStatus('Закрыта')"
+                        />
+
+                        <Button
+                            class="reject"
+                            label="Отклонить заявку"
+                            :disabled="isUpdating"
+                            @click="changeStatus('Отклонена')"
+                        />
                     </div>
                 </div>
             </div>
@@ -121,7 +175,10 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useApplicationsStore } from '@/stores/applicationsStore';
-import type { ApplicationDetails } from '@shared/applications';
+import Button from '../ui/Button.vue';
+import type { ApplicationDetails, ApplicationStatus } from '@shared/applications';
+
+defineProps<{ queue?: boolean }>();
 
 const route = useRoute();
 const applicationsStore = useApplicationsStore();
@@ -130,7 +187,42 @@ const application = ref<ApplicationDetails>();
 const error = ref('');
 
 const status = computed(() => application.value && applicationsStore.statuses[application.value.status]);
-const creationId = computed(() => application.value?.history.at(-1)?.id);
+const isUpdating = ref(false);
+
+const historyIcon = (action: string) => {
+    if (action === 'Заявка создана') return 'plus';
+    if (action === 'Заявка взята в работу' || action.startsWith('Назначен исполнитель')) return 'user-round-check';
+    if (action === 'Заявка передана на проверку' || action === 'Заявка закрыта'
+        || action === 'Заявка отклонена' || action.startsWith('Статус изменён')) {
+        return 'circle-check';
+    }
+    if (action.startsWith('Прикреплён файл') || action.startsWith('Удалён файл')) return 'paperclip';
+
+    return 'pencil';
+};
+
+const changeStatus = async (status: ApplicationStatus) => {
+    if (!application.value || isUpdating.value) return;
+
+    const id = String(application.value.id);
+    isUpdating.value = true;
+    error.value = '';
+
+    try {
+        await applicationsStore.changeStatus(Number(id), status);
+        const result = await applicationsStore.getApplication(id);
+
+        if (route.params.id === id) {
+            application.value = result;
+        }
+    } catch (err) {
+        if (route.params.id === id) {
+            error.value = err instanceof Error ? err.message : 'не удалось изменить статус';
+        }
+    } finally {
+        isUpdating.value = false;
+    }
+};
 
 const createdAt = computed(() => {
     if (!application.value) return '';
@@ -170,6 +262,66 @@ watch(() => route.params.id, async id => {
     margin-top: 15px;
     margin-bottom: 31px;
     line-height: 52px;
+}
+
+.page-title {
+    flex-wrap: wrap;
+}
+
+.edit, .take {
+    flex-shrink: 0;
+    height: 44px;
+    margin-left: auto;
+
+    font-size: var(--fontSize-x);
+    font-weight: 600;
+    letter-spacing: normal;
+}
+
+.edit {
+    width: 182px;
+
+    color: var(--text-color-desc);
+    background-color: #fff;
+    border: 1px solid #D8E0ED;
+}
+
+.take {
+    width: 174px;
+}
+
+.review-panel {
+    margin-top: 20px;
+    padding: 23px 25px 21px;
+}
+
+.review-description {
+    margin-top: 10px;
+
+    color: var(--text-color-main);
+    line-height: 21px;
+}
+
+.review-panel .button-content {
+    justify-content: flex-start;
+
+    padding-left: 12px;
+    width: 100%;
+    height: 44px;
+    margin-top: 15px;
+
+    font-size: var(--fontSize-x);
+    font-weight: 600;
+}
+
+.review-panel .reject {
+    justify-content: center;
+
+    padding-left: 20px;
+    margin-top: 11px;
+
+    color: #C13653;
+    background-color: #FFF0F2;
 }
 
 .subject, .description, .name, .action {

@@ -63,7 +63,7 @@
 import { useAccountStore } from '@/stores/accountStore';
 import { authService } from '@/services/auth';
 import { openPath } from '@/utils/openPath';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import Logo from '../ui/Logo.vue';
 
@@ -98,10 +98,18 @@ const logout = async () => {
     }
 };
 
-const navItems = [
-    { label: 'Главная', path: '/' },
-    { label: 'Мои заявки', path: '/my-applications' },
-];
+const navItems = computed(() => {
+    const items = [
+        { label: 'Главная', path: '/' },
+        { label: 'Мои заявки', path: '/my-applications' }
+    ];
+
+    if (accountStore.accountData?.role === 'admin') {
+        items.push({ label: 'Очередь заявок', path: '/queue' });
+    }
+
+    return items;
+});
 
 const getFirstAndLastSymbolName = (): string => {
     const data = accountStore.accountData;
@@ -114,8 +122,8 @@ const getFirstAndLastSymbolName = (): string => {
 };
 
 const isActive = (path: string): boolean => {
-    if (path === '/my-applications') {
-        return route.path.startsWith('/my-applications');
+    if (path === '/my-applications' || path === '/queue') {
+        return route.path.startsWith(path);
     }
 
     return route.path === path;

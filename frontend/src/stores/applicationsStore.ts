@@ -29,9 +29,10 @@ export const useApplicationsStore = defineStore('applicationsStore', () => {
         return `${day.replace('.', '')}, ${time}`;
     };
 
-    const loadApplications = async (signal: AbortSignal) => {
+    const loadApplications = async (signal: AbortSignal, queue: boolean) => {
         try {
-            const result = await apiRequest('applications', 'GET', undefined, signal);
+            const path = queue ? 'applications?queue=1' : 'applications';
+            const result = await apiRequest(path, 'GET', undefined, signal);
 
             if (!signal.aborted) {
                 applications.value = result.data.applications;
@@ -43,8 +44,13 @@ export const useApplicationsStore = defineStore('applicationsStore', () => {
         }
     };
 
-    const createApplication = async (form: FormData): Promise<number> => {
-        const result = await apiRequest('applications', 'POST', form);
+    const changeStatus = async (id: number, status: ApplicationStatus) => {
+        await apiRequest(`applications/${id}/status`, 'POST', { status });
+    };
+
+    const saveApplication = async (form: FormData, id?: string): Promise<number> => {
+        const path = id ? `applications/${id}/edit` : 'applications';
+        const result = await apiRequest(path, 'POST', form);
 
         return result.data.id;
     };
@@ -62,7 +68,8 @@ export const useApplicationsStore = defineStore('applicationsStore', () => {
         priorities,
         formatDate,
         loadApplications,
-        createApplication,
+        saveApplication,
+        changeStatus,
         getApplication
     };
 });

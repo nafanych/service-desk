@@ -30,6 +30,23 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      path: '/queue',
+      component: MyApplications,
+      props: { queue: true },
+      meta: { requiresAuth: true, admin: true }
+    },
+    {
+      path: '/queue/:id(\\d+)',
+      component: Application,
+      props: { queue: true },
+      meta: { requiresAuth: true, admin: true }
+    },
+    {
+      path: '/queue/:id(\\d+)/edit',
+      component: CreateApplication,
+      meta: { requiresAuth: true, admin: true }
+    },
+    {
       path: '/login',
       component: Auth,
       props: { mode: 'login' },
@@ -58,6 +75,10 @@ router.beforeEach(async to => {
 
   if (to.meta.requiresAuth && !accountStore.accountData) {
     return { path: '/login', query: { redirect: to.path } }
+  }
+
+  if (to.meta.admin && accountStore.accountData?.role !== 'admin') {
+    return '/my-applications'
   }
 })
 

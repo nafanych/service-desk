@@ -1,16 +1,17 @@
 <template>
     <main>
         <div class="top-bar">
-            <div class="title">Мои заявки</div>
+            <div class="title">{{ queue ? 'Очередь исполнителя' : 'Мои заявки' }}</div>
 
             <Button
+                v-if="!queue"
                 label="Создать заявку"
                 target-path="/my-applications/create"
                 icon="add"
             />
         </div>
 
-        <div class="toolbar">
+        <div class="toolbar" :class="{ queue }">
             <Input
                 v-model="search"
                 class="search-field"
@@ -35,7 +36,10 @@
             />
         </div>
 
-        <Applications :applications="filteredApplications" />
+        <Applications
+            :applications="filteredApplications"
+            :queue="queue"
+        />
     </main>
 </template>
 
@@ -47,6 +51,8 @@ import Applications from '../sections/Applications.vue';
 import Button from '../ui/Button.vue';
 import CustomSelect from '../ui/CustomSelect.vue';
 import Input from '../ui/Input.vue';
+
+defineProps<{ queue?: boolean }>();
 
 const applicationsStore = useApplicationsStore();
 
@@ -115,5 +121,9 @@ main {
 
     margin-top: 38px;
     margin-bottom: 27px;
+}
+
+.queue {
+    margin-bottom: 25px;
 }
 </style>

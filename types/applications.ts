@@ -11,6 +11,7 @@ export interface Application {
     title: string;
     status: ApplicationStatus;
     priority: ApplicationPriority;
+    author: string;
     executor: string | null;
     edit: string;
 }
@@ -31,7 +32,11 @@ export interface HistoryEntry {
 
 export interface ApplicationDetails extends Application {
     description: string;
-    author: string;
+    executorId: number | null;
+    isAuthor: number;
+    canEdit: number;
+    authorMail?: string;
+    executors?: { id: number; name: string }[];
     createdAt: string;
     attachments: Attachment[];
     history: HistoryEntry[];
