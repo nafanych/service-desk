@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     password VARCHAR(255) NOT NULL,
     firstName VARCHAR(100) NOT NULL,
     lastName VARCHAR(100) NOT NULL,
-    role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
+    role ENUM('user', 'executor', 'admin') NOT NULL DEFAULT 'user',
+    isActive TINYINT(1) NOT NULL DEFAULT 1,
     token VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE
 ) DEFAULT CHARACTER SET utf8mb4;

@@ -1,19 +1,18 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import type { AccountProfile } from "../../../types/account";
 
-const rolesFullName: Record<AccountProfile['role'], string> = {
-    'user': 'Пользователь',
-    'admin': 'Администратор'
-};
+import { roles } from '@shared/administration';
 
 export const useAccountStore = defineStore('accountStore', () => {
 
     const accountData = ref<AccountProfile | null>();
 
+    const canModerate = computed(() => accountData.value?.role === 'executor' || accountData.value?.role === 'admin');
+
     const getFullRoleName = (): string => {
-        return accountData.value ? rolesFullName[accountData.value.role] : 'Авторизуйтесь';
+        return accountData.value ? roles[accountData.value.role] : 'Авторизуйтесь';
     };
 
-    return { accountData, getFullRoleName };
+    return { accountData, getFullRoleName, canModerate };
 });

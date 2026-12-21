@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import mysql, { type Pool } from "mysql2";
 
 export class Database {
@@ -15,20 +16,33 @@ export class Database {
             connectionLimit: 10
         });
 
-        this.connect();
     };
 
-    private async connect(): Promise<void> {
-        try {
-            const connection = await this.DB.promise().getConnection();
-            await connection.ping();
-            
-            connection.release(); 
-            
-            console.log("--- connected to db ---");
-        } catch (error) {
-            console.error("--- err connect db --- ", error);
+    public async prepareSchema(): Promise<void> {
+        for (const file of ['accounts.sql', 'applications.sql']) {
+            const sql = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
+
+            for (const query of sql.split(';').map(query => query.trim()).filter(Boolean)) {
+                await this.dbQuery(query);
+            }
         }
+
+        const columns = await this.dbQuery<{ name: string; type: string }[]>(
+            `SELECT COLUMN_NAME AS name, COLUMN_TYPE AS type
+             FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts'`
+        );
+
+        if (!columns.find(column => column.name === 'role')?.type.includes("'executor'")) {
+            await this.dbQuery("ALTER TABLE accounts MODIFY role ENUM('user', 'executor', 'admin') NOT NULL DEFAULT 'user'");
+        }
+
+        if (!columns.some(column => column.name === 'isActive')) {
+            await this.dbQuery('ALTER TABLE accounts ADD isActive TINYINT(1) NOT NULL DEFAULT 1');
+        }
+
+        const activity = await readFile(new URL('../activity.sql', import.meta.url), 'utf8');
+        await this.dbQuery(activity);
     };
 
     public getConnection() {

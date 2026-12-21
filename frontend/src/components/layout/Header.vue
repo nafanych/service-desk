@@ -99,13 +99,26 @@ const logout = async () => {
 };
 
 const navItems = computed(() => {
+    const admin = accountStore.accountData?.role === 'admin';
+
+    if (admin && route.path.startsWith('/admin/')) {
+        return [
+            { label: 'Пользователи', path: '/admin/users' },
+            { label: 'Журнал действий', path: '/admin/activity' }
+        ];
+    }
+
     const items = [
         { label: 'Главная', path: '/' },
         { label: 'Мои заявки', path: '/my-applications' }
     ];
 
-    if (accountStore.accountData?.role === 'admin') {
+    if (accountStore.canModerate) {
         items.push({ label: 'Очередь заявок', path: '/queue' });
+    }
+
+    if (admin) {
+        items.push({ label: 'Администрирование', path: '/admin/users' });
     }
 
     return items;

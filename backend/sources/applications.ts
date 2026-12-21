@@ -1,9 +1,11 @@
-import { parse } from 'cookie';
 import multer from 'multer';
 import type { Request, Response, NextFunction } from 'express';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import type { Application, ApplicationDetails, Attachment, HistoryEntry } from '@shared/applications.js';
 import { categories, priorities, maxFileSize } from '../../types/applications.js';
+import type { ActivityType } from '@shared/administration.js';
+import { auth } from './auth.js';
+import { recordActivity } from './activity.js';
 import { DataBase } from './db.js';
 import { notifyParticipants } from './mail.js';
 import { server } from './server.js';
@@ -50,24 +52,15 @@ class Applications {
     private authorize = async (req: Request, res: Response, next: NextFunction) => {
         res.set('Cache-Control', 'no-store');
 
-        const { token } = parse(req.headers.cookie ?? '');
-
-        if (!token) {
-            return res.status(401).json({ error: 'войдите в аккаунт' });
-        }
-
-        const [account] = await DataBase.dbQuery<{ id: number; role: string; mail: string; name: string }[]>(
-            "SELECT id, role, mail, CONCAT(firstName, ' ', lastName) AS name FROM accounts WHERE token = ?",
-            [token]
-        );
+        const account = await auth.getActiveAccount(req);
 
         if (!account) {
             return res.status(401).json({ error: 'войдите в аккаунт' });
         }
 
         res.locals.accountId = account.id;
-        res.locals.isAdmin = account.role === 'admin';
-        res.locals.name = account.name;
+        res.locals.canModerate = account.role === 'admin' || account.role === 'executor';
+        res.locals.name = `${account.firstName} ${account.lastName}`;
         res.locals.mail = account.mail;
 
         next();
@@ -76,7 +69,7 @@ class Applications {
     private list = async (req: Request, res: Response) => {
         const queue = req.query.queue === '1';
 
-        if (queue && !res.locals.isAdmin) {
+        if (queue && !res.locals.canModerate) {
             return res.status(403).json({ error: 'нет доступа к очереди' });
         }
 
@@ -125,7 +118,7 @@ class Applications {
 
     private changeStatus = async (req: Request, res: Response) => {
         const id = Number(req.params.id);
-        const { accountId, isAdmin } = res.locals;
+        const { accountId, canModerate } = res.locals;
         const { status } = req.body ?? {};
 
         if (!Number.isSafeInteger(id) || id < 1) {
@@ -139,15 +132,15 @@ class Applications {
 
             const [[application]] = await connection.execute<RowDataPacket[]>(lockApplication, [id]);
 
-            if (!application || (!isAdmin && application.accountId !== accountId)) {
+            if (!application || (!canModerate && application.accountId !== accountId)) {
                 await connection.rollback();
                 return res.status(404).json({ error: 'заявка не найдена' });
             }
 
-            const claim = isAdmin && application.status === 'Новая' && !application.executorId
+            const claim = canModerate && application.status === 'Новая' && !application.executorId
                 && status === 'В работе';
 
-            const review = isAdmin && application.executorId === accountId && application.status === 'В работе'
+            const review = canModerate && application.executorId === accountId && application.status === 'В работе'
                 && status === 'На проверке';
 
             const finish = application.accountId === accountId && application.status === 'На проверке'
@@ -156,6 +149,18 @@ class Applications {
             if (!claim && !review && !finish) {
                 await connection.rollback();
                 return res.status(409).json({ error: 'нельзя изменить статус заявки' });
+            }
+
+            if (claim) {
+                const [[executor]] = await connection.execute<RowDataPacket[]>(
+                    "SELECT id FROM accounts WHERE id = ? AND isActive = 1 AND role IN ('admin', 'executor') FOR UPDATE",
+                    [accountId]
+                );
+
+                if (!executor) {
+                    await connection.rollback();
+                    return res.status(403).json({ error: 'нет доступа к очереди' });
+                }
             }
 
             const executorId = claim ? accountId : application.executorId;
@@ -175,7 +180,15 @@ class Applications {
                 'Отклонена': 'Заявка отклонена'
             };
 
-            await connection.execute(historyQuery, [id, accountId, historyActions[status as keyof typeof historyActions]]);
+            const action = historyActions[status as keyof typeof historyActions];
+
+            await connection.execute(historyQuery, [id, accountId, action]);
+            await recordActivity(accountId, 'status', action, { applicationId: id }, connection);
+
+            if (claim) {
+                await recordActivity(accountId, 'assign', 'Назначен исполнителем', { applicationId: id }, connection);
+            }
+
             await connection.commit();
 
             const executorMail = claim ? res.locals.mail : application.executorMail;
@@ -197,7 +210,7 @@ class Applications {
         const file = req.file;
         let id = Number(req.params.id);
 
-        if (req.params.id && (!res.locals.isAdmin || !Number.isSafeInteger(id) || id < 1)) {
+        if (req.params.id && (!res.locals.canModerate || !Number.isSafeInteger(id) || id < 1)) {
             return res.status(403).json({ error: 'редактирование заявки недоступно' });
         }
 
@@ -222,7 +235,7 @@ class Applications {
         try {
             await connection.beginTransaction();
 
-            const actions: string[] = [];
+            const actions: { type: ActivityType; text: string }[] = [];
             let assignment = '';
             let recipients: string[] = [];
 
@@ -237,7 +250,7 @@ class Applications {
                 const executorId = Number(req.body.executorId);
 
                 const [[executor]] = await connection.execute<RowDataPacket[]>(
-                    "SELECT mail, CONCAT(firstName, ' ', lastName) AS name FROM accounts WHERE id = ? AND role = 'admin'",
+                    "SELECT mail, CONCAT(firstName, ' ', lastName) AS name FROM accounts WHERE id = ? AND isActive = 1 AND role IN ('admin', 'executor') FOR UPDATE",
                     [executorId || 0]
                 );
 
@@ -249,23 +262,23 @@ class Applications {
                 if (executorId !== application.executorId) {
                     assignment = `Назначен исполнитель - ${executor.name}`;
                     recipients = [application.authorMail, executor.mail];
-                    actions.push(assignment);
+                    actions.push({ type: 'assign', text: assignment });
                 }
 
                 if (title.trim() !== application.title) {
-                    actions.push(`Тема изменена на «${title.trim()}»`);
+                    actions.push({ type: 'edit', text: `Тема изменена на «${title.trim()}»` });
                 }
 
                 if (description.trim() !== application.description) {
-                    actions.push('Описание изменено');
+                    actions.push({ type: 'edit', text: 'Описание изменено' });
                 }
 
                 if (theme !== application.theme) {
-                    actions.push(`Категория изменена на «${theme}»`);
+                    actions.push({ type: 'edit', text: `Категория изменена на «${theme}»` });
                 }
 
                 if (priority !== application.priority) {
-                    actions.push(`Приоритет изменён на «${priority}»`);
+                    actions.push({ type: 'edit', text: `Приоритет изменён на «${priority}»` });
                 }
 
                 if (req.body.removedIds) {
@@ -284,7 +297,7 @@ class Applications {
                     await connection.query('DELETE FROM attachments WHERE applicationId = ? AND id IN (?)', [id, ids]);
 
                     for (const attachment of files) {
-                        actions.push(`Удалён файл «${attachment.name}»`);
+                        actions.push({ type: 'attachment', text: `Удалён файл «${attachment.name}»` });
                     }
                 }
 
@@ -302,7 +315,7 @@ class Applications {
                 );
 
                 id = result.insertId;
-                actions.push('Заявка создана');
+                actions.push({ type: 'create', text: 'Заявка создана' });
             }
 
             if (file) {
@@ -311,11 +324,12 @@ class Applications {
                     [id, file.originalname, file.mimetype, file.buffer]
                 );
 
-                actions.push(`Прикреплён файл «${file.originalname}»`);
+                actions.push({ type: 'attachment', text: `Прикреплён файл «${file.originalname}»` });
             }
 
             for (const action of actions) {
-                await connection.execute(historyQuery, [id, accountId, action]);
+                await connection.execute(historyQuery, [id, accountId, action.text]);
+                await recordActivity(accountId, action.type, action.text, { applicationId: id }, connection);
             }
 
             await connection.commit();
@@ -349,8 +363,8 @@ class Applications {
              JOIN accounts u ON u.id = a.accountId
              LEFT JOIN accounts e ON e.id = a.executorId
              WHERE a.id = ? AND (a.accountId = ? OR ?)`,
-            [res.locals.accountId, res.locals.isAdmin, res.locals.accountId, res.locals.isAdmin,
-                id, res.locals.accountId, res.locals.isAdmin]
+            [res.locals.accountId, res.locals.canModerate, res.locals.accountId, res.locals.canModerate,
+                id, res.locals.accountId, res.locals.canModerate]
         );
 
         if (!application) {
@@ -359,7 +373,7 @@ class Applications {
 
         if (application.canEdit) {
             application.executors = await DataBase.dbQuery(
-                "SELECT id, CONCAT(firstName, ' ', lastName) AS name FROM accounts WHERE role = 'admin' ORDER BY name"
+                "SELECT id, CONCAT(firstName, ' ', lastName) AS name FROM accounts WHERE isActive = 1 AND role IN ('admin', 'executor') ORDER BY name"
             );
         }
 
@@ -386,12 +400,16 @@ class Applications {
              FROM attachments f
              JOIN applications a ON a.id = f.applicationId
              WHERE f.id = ? AND a.id = ? AND (a.accountId = ? OR ?)`,
-            [Number(req.params.fileId) || 0, Number(req.params.id) || 0, res.locals.accountId, res.locals.isAdmin]
+            [Number(req.params.fileId) || 0, Number(req.params.id) || 0, res.locals.accountId, res.locals.canModerate]
         );
 
         if (!file) {
             return res.status(404).json({ error: 'файл не найден' });
         }
+
+        const id = Number(req.params.id);
+
+        await recordActivity(res.locals.accountId, 'attachment', `Скачан файл «${file.name}»`, { applicationId: id });
 
         res.set('X-Content-Type-Options', 'nosniff');
         return res.attachment(file.name).type(file.mimeType).send(file.content);

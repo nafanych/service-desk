@@ -6,12 +6,11 @@ class Server {
     
     constructor() {
         this.app = express();
+        this.app.use(express.json());
         this.port = process.env.PORT || 3000;
     };
 
     public start(): void {
-        this.app.use(express.json());
-
         this.app.listen(this.port, () => {
             console.log(`--- server started from http://localhost:${this.port} ---`);
         });
@@ -19,4 +18,3 @@ class Server {
 };
 
 export const server = new Server();
-server.start();

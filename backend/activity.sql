@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS activity_log (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    actorId INT UNSIGNED NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    action VARCHAR(500) NOT NULL,
+    accountId INT UNSIGNED,
+    applicationId INT UNSIGNED,
+    createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (actorId) REFERENCES accounts(id),
+    FOREIGN KEY (accountId) REFERENCES accounts(id),
+    FOREIGN KEY (applicationId) REFERENCES applications(id)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
