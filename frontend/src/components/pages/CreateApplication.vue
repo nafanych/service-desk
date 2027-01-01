@@ -7,9 +7,11 @@
 
         <div class="page-title">{{ editId ? `Редактирование заявки #${editId}` : 'Новая заявка' }}</div>
 
-        <div v-if="editId && !application && error" class="error" role="alert">{{ error }}</div>
+        <div v-if="editId && !application && !error" class="loader" role="status" aria-label="Загрузка"></div>
 
-        <div v-if="!editId || application" class="columns">
+        <div v-else-if="editId && !application" class="error" role="alert">{{ error }}</div>
+
+        <div v-else class="columns" :class="{ 'fade-in': editId }">
             <div class="panel request">
                 <div class="panel-title">Обращение</div>
 
@@ -87,7 +89,7 @@
                 <div class="buttons" :class="{ editing: editId }">
                     <Button
                         :label="editId ? 'Сохранить изменения' : 'Отправить заявку'"
-                        :disabled="isSubmitting"
+                        :loading="isSubmitting"
                         @click="submit"
                     />
 

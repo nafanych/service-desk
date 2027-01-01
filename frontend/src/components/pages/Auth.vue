@@ -15,7 +15,7 @@
         </div>
 
         <div class="w55">
-            <div class="content-page">
+            <div :key="mode" class="content-page fade-in">
                 <div class="title">{{ isRegister ? 'Регистрация' : 'Вход в Service Desk' }}</div>
                 <div class="desc">{{ isRegister ? 'Создайте аккаунт сотрудника' : 'Войдите с рабочей почтой.' }}</div>
 
@@ -48,6 +48,7 @@
                     <Button
                         :label="isRegister ? 'Зарегистрироваться' : 'Войти'"
                         variant-style="blue"
+                        :loading="isSubmitting"
                         @click="submit"
                     />
 

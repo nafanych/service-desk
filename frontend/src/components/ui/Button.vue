@@ -5,6 +5,8 @@
       `button-content--${props.variantStyle}`,
       { 'button-content--icon-right': props.iconPos === 'right' }
     ]"
+    :disabled="props.disabled || props.loading"
+    :aria-busy="props.loading"
     @click="buttonClick"
   >
     <img v-if="props.icon" :src="iconPath" alt="" />
@@ -24,6 +26,8 @@ interface ButtonProp {
   icon?: string;
   iconPos?: 'left' | 'right';
   targetPath?: string;
+  disabled?: boolean;
+  loading?: boolean;
 }
 
 const props = withDefaults(defineProps<ButtonProp>(), {
@@ -60,6 +64,14 @@ const buttonClick = (event: MouseEvent) => {
   padding: 0 20px;
   border-radius: 10px;
   cursor: pointer;
+
+  transition: transform 0.12s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button-content:active:not(:disabled) {
+    transform: scale(0.97);
+  }
 }
 
 .button-content--icon-right {

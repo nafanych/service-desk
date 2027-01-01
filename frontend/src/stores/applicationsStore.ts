@@ -5,6 +5,7 @@ import type { Application, ApplicationDetails, ApplicationPriority, ApplicationS
 
 export const useApplicationsStore = defineStore('applicationsStore', () => {
     const applications = ref<Application[]>([]);
+    const loading = ref(false);
     const error = ref('');
 
     const statuses: Record<ApplicationStatus, string> = {
@@ -30,6 +31,8 @@ export const useApplicationsStore = defineStore('applicationsStore', () => {
     };
 
     const loadApplications = async (signal: AbortSignal, queue: boolean) => {
+        loading.value = true;
+
         try {
             const path = queue ? 'applications?queue=1' : 'applications';
             const result = await apiRequest(path, 'GET', undefined, signal);
@@ -40,6 +43,10 @@ export const useApplicationsStore = defineStore('applicationsStore', () => {
         } catch (err) {
             if (!signal.aborted) {
                 error.value = err instanceof Error ? err.message : 'не удалось загрузить заявки';
+            }
+        } finally {
+            if (!signal.aborted) {
+                loading.value = false;
             }
         }
     };
@@ -63,6 +70,7 @@ export const useApplicationsStore = defineStore('applicationsStore', () => {
 
     return {
         applications,
+        loading,
         error,
         statuses,
         priorities,

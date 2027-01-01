@@ -9,7 +9,7 @@
             </RouterLink>
         </div>
 
-        <div v-if="firstApplication" class="featured">
+        <div v-if="firstApplication" class="featured fade-in">
             <img :src="`/images/svg/${icons[firstApplication.theme]}.svg`" alt="" />
 
             <RouterLink class="subject" :to="`/queue/${firstApplication.id}`">
@@ -33,16 +33,18 @@
 
             <Button
                 label="Взять в работу"
-                :disabled="isTaking"
+                :loading="isTaking"
                 @click="takeApplication(firstApplication.id)"
             />
         </div>
 
         <div v-if="error" class="error" role="alert">{{ error }}</div>
 
-        <div v-if="applicationsStore.error" role="alert">{{ applicationsStore.error }}</div>
+        <div v-if="applicationsStore.loading" class="loader" role="status" aria-label="Загрузка"></div>
 
-        <div v-else class="applications" :class="{ compact }">
+        <div v-else-if="applicationsStore.error" role="alert">{{ applicationsStore.error }}</div>
+
+        <div v-else class="applications fade-in" :class="{ compact }">
             <div class="row headings">
                 <span>Номер</span>
                 <span>Тема</span>

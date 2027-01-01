@@ -1,5 +1,5 @@
 <template>
-    <main>
+    <main :key="$route.path">
         <div class="top-bar">
             <div class="title">{{ queue ? 'Очередь исполнителя' : 'Мои заявки' }}</div>
 

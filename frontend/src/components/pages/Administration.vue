@@ -1,5 +1,5 @@
 <template>
-    <main>
+    <main :key="$route.path">
         <div class="top-bar">
             <div class="title">{{ journal ? 'Журнал действий' : 'Пользователи' }}</div>
 
@@ -34,7 +34,9 @@
 
         <div v-if="error" class="error" role="alert">{{ error }}</div>
 
-        <div v-if="journal" class="table journal">
+        <div v-if="loading" class="loader" role="status" aria-label="Загрузка"></div>
+
+        <div v-else-if="journal" class="table journal fade-in">
             <div class="row headings">
                 <span>Дата и время</span>
                 <span>Пользователь</span>
@@ -58,12 +60,12 @@
                 <span v-else>—</span>
             </div>
 
-            <div v-if="loading || (!filteredEntries.length && !error)" class="empty">
-                {{ loading ? 'Загрузка…' : 'Действий пока нет' }}
+            <div v-if="!filteredEntries.length && !error" class="empty">
+                Действий пока нет
             </div>
         </div>
 
-        <div v-else class="table users">
+        <div v-else class="table users fade-in">
             <div class="row headings">
                 <span>Пользователь</span>
                 <span>Рабочая почта</span>
@@ -114,15 +116,16 @@
                                 variant-style="blue-no-background"
                                 :label="user.isActive ? 'Заблокировать' : 'Разблокировать'"
                                 :disabled="saving"
-                                @click="toggleUser(user)"
+                                :loading="togglingId === user.id"
+                                @click="toggleUser(user, $event)"
                             />
                         </div>
                     </details>
                 </div>
             </div>
 
-            <div v-if="loading || (!filteredUsers.length && !error)" class="empty">
-                {{ loading ? 'Загрузка…' : 'Пользователи не найдены' }}
+            <div v-if="!filteredUsers.length && !error" class="empty">
+                Пользователи не найдены
             </div>
         </div>
 
@@ -156,7 +159,7 @@
                 <div v-if="formError" class="error" role="alert">{{ formError }}</div>
 
                 <div class="form-buttons">
-                    <Button label="Сохранить" :disabled="saving" @click="saveUser" />
+                    <Button label="Сохранить" :loading="saving && !togglingId" @click="saveUser" />
 
                     <Button label="Отмена" variant-style="blue-no-background" :disabled="saving" @click="closeUserForm" />
                 </div>
@@ -196,6 +199,7 @@ const password = ref('');
 const role = ref<string>(roles.user);
 const formError = ref('');
 const saving = ref(false);
+const togglingId = ref<number>();
 
 const periods: Record<string, number> = {
     'За сутки': 1,
@@ -355,10 +359,14 @@ async function saveUser() {
     }
 }
 
-async function toggleUser(user: ManagedAccount) {
+async function toggleUser(user: ManagedAccount, event: MouseEvent) {
     if (saving.value) return;
 
+    const menu = (event.currentTarget as HTMLElement).closest('details');
+    menu?.querySelector('summary')?.focus();
+
     saving.value = true;
+    togglingId.value = user.id;
     error.value = '';
 
     try {
@@ -367,7 +375,10 @@ async function toggleUser(user: ManagedAccount) {
     } catch (err) {
         error.value = err instanceof Error ? err.message : 'не удалось изменить статус пользователя';
     } finally {
+        if (menu) menu.open = false;
+
         saving.value = false;
+        togglingId.value = undefined;
     }
 }
 </script>

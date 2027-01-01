@@ -7,8 +7,10 @@
 
         <div v-if="error" class="error" role="alert">{{ error }}</div>
 
+        <div v-if="!application && !error" class="loader" role="status" aria-label="Загрузка"></div>
+
         <template v-if="application">
-            <div class="page-title">
+            <div class="page-title fade-in">
                 <div class="subject">{{ application.title }}</div>
 
                 <div class="status" :class="status">
@@ -29,12 +31,12 @@
                     v-else-if="queue && application.status === 'Новая'"
                     class="take"
                     label="Взять в работу"
-                    :disabled="isUpdating"
+                    :loading="pendingStatus === 'В работе'"
                     @click="changeStatus('В работе')"
                 />
             </div>
 
-            <div class="columns">
+            <div class="columns fade-in">
                 <div class="content">
                     <div class="panel request">
                         <div class="top-bar">
@@ -140,7 +142,7 @@
 
                         <Button
                             label="Передать на проверку"
-                            :disabled="isUpdating"
+                            :loading="pendingStatus === 'На проверке'"
                             @click="changeStatus('На проверке')"
                         />
                     </div>
@@ -154,14 +156,16 @@
 
                         <Button
                             label="Закрыть заявку"
-                            :disabled="isUpdating"
+                            :disabled="!!pendingStatus"
+                            :loading="pendingStatus === 'Закрыта'"
                             @click="changeStatus('Закрыта')"
                         />
 
                         <Button
                             class="reject"
                             label="Отклонить заявку"
-                            :disabled="isUpdating"
+                            :disabled="!!pendingStatus"
+                            :loading="pendingStatus === 'Отклонена'"
                             @click="changeStatus('Отклонена')"
                         />
                     </div>
@@ -187,7 +191,7 @@ const application = ref<ApplicationDetails>();
 const error = ref('');
 
 const status = computed(() => application.value && applicationsStore.statuses[application.value.status]);
-const isUpdating = ref(false);
+const pendingStatus = ref<ApplicationStatus>();
 
 const historyIcon = (action: string) => {
     if (action === 'Заявка создана') return 'plus';
@@ -202,10 +206,10 @@ const historyIcon = (action: string) => {
 };
 
 const changeStatus = async (status: ApplicationStatus) => {
-    if (!application.value || isUpdating.value) return;
+    if (!application.value || pendingStatus.value) return;
 
     const id = String(application.value.id);
-    isUpdating.value = true;
+    pendingStatus.value = status;
     error.value = '';
 
     try {
@@ -220,7 +224,7 @@ const changeStatus = async (status: ApplicationStatus) => {
             error.value = err instanceof Error ? err.message : 'не удалось изменить статус';
         }
     } finally {
-        isUpdating.value = false;
+        pendingStatus.value = undefined;
     }
 };
 

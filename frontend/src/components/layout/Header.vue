@@ -50,8 +50,8 @@
                     <img src="/images/svg/arrow_bottom.svg" alt="" />
                 </button>
                 <div v-if="accountStore.accountData && hoverProfile" class="profile-menu" @click.stop>
-                    <button class="account-leave" type="button" :disabled="isLoggingOut" @click="logout">
-                        Выйти из профиля
+                    <button class="account-leave" type="button" :disabled="isLoggingOut" :aria-busy="isLoggingOut" @click="logout">
+                        <span>Выйти из профиля</span>
                     </button>
                 </div>
             </div>

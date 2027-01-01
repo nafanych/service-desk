@@ -1,6 +1,10 @@
 <template>
-    <Header v-if="!route.meta.hideHeader" />
-    <RouterView />
+    <div v-if="!route.matched.length" class="loader" role="status" aria-label="Загрузка"></div>
+
+    <template v-else>
+        <Header v-if="!route.meta.hideHeader" />
+        <RouterView class="page" />
+    </template>
 </template>
 
 <script setup lang="ts">
@@ -18,6 +22,7 @@ const applicationsStore = useApplicationsStore();
 watch([() => accountStore.accountData, () => route.path], ([account, path], previous, onCleanup) => {
     applicationsStore.applications = [];
     applicationsStore.error = '';
+    applicationsStore.loading = false;
 
     if (!account) {
         if (account === null && route.meta.requiresAuth) {
